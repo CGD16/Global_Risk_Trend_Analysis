@@ -15,7 +15,10 @@ Data-Mining untersagt oder in der `robots.txt` KI-Bots wie ClaudeBot sperrt.
 | RFE/RL | Weiterverwendung mit Quellenangabe erlaubt, KI-Training verboten. Vom US-Staat finanziert. |
 | Global Voices | Creative Commons, Namensnennung und Link nötig. |
 | Mongabay | CC BY-ND 4.0: keine bearbeiteten Fassungen der Texte. |
-| CISA, Federal Reserve, ECB | Amtliche Primärquellen. |
+| CISA, Federal Reserve, ECB, Bank of England, WTO, BIS | Amtliche Primärquellen. |
+| Grist | Keine KI-Klausel gefunden. RSS nur für private, nicht kommerzielle Nutzung. |
+| Inside Climate News | CC BY-NC-ND. Keine automatische Übernahme ganzer Texte, nur eigene Zusammenfassungen mit Link. |
+| The Record | Keine KI-Sperre gefunden, Nutzungsbedingungen nicht auffindbar. Noch zu klären. |
 | Kyiv Independent, Africanews | Keine KI-Sperre gefunden, Nutzungsbedingungen nicht auffindbar. Noch zu klären. |
 
 ## Ausgeschlossen
@@ -32,6 +35,10 @@ Data-Mining untersagt oder in der `robots.txt` KI-Bots wie ClaudeBot sperrt.
 | ProPublica | Untersagt automatische Übernahme |
 | Reuters | Kein öffentlicher Zugang |
 | Nature | Über die Suche nur Fachaufsätze |
+| CNBC, TechCrunch, Nikkei Asia, Politico Europe | Sperren KI-Bots |
+| Politico (USA) | `robots.txt` nicht abrufbar (403) |
+| ScienceDaily | Untersagt den Aufbau von Datenbanken aus den Inhalten |
+| Japan Times, Euractiv, ReliefWeb | Nutzungsbedingungen nicht automatisch abrufbar |
 
 ## Versand
 

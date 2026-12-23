@@ -116,3 +116,7 @@ class NewsReport(Strict):
     window_end: datetime
     events: list[NewsEvent]
     unconfirmed: list[UnconfirmedEvent]
+    # For the long-term comparison: relevant articles per risk before any targeted extra
+    # search, and all collected articles per publisher.
+    coverage: dict[str, int] = Field(default_factory=dict)
+    publishers: dict[str, int] = Field(default_factory=dict)

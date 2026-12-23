@@ -4,7 +4,7 @@ import json
 import os
 from datetime import date, datetime
 from email.utils import parsedate_to_datetime
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from src.schemas.research import SearchRequest, SearchResult
@@ -90,5 +90,10 @@ class TavilySearchTool:
                 result.source = result.url.host
                 results.append(result)
             return results
+        except HTTPError as exc:
+            hint = ", check TAVILY_API_KEY" if exc.code == 401 else ""
+            raise SearchToolError(
+                f"Tavily search failed (HTTP {exc.code}{hint})"
+            ) from None
         except (URLError, OSError, ValueError, TypeError, KeyError):
             raise SearchToolError("Tavily search failed") from None
