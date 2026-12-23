@@ -13,7 +13,6 @@ from src.publish.render import (
     BRAND,
     CATEGORIES,
     CATEGORY_COLORS,
-    FONT_STACK,
     HEADER,
     INK,
     SURFACE,
@@ -28,6 +27,7 @@ from src.publish.standings import (
     render_top,
     render_trends,
 )
+from src.publish.theme import FONT_STACK, site_header, themed
 from src.schemas.ranking import Ranking
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,13 +38,12 @@ STYLE = f"""
 *{{box-sizing:border-box}}
 body{{margin:0;background:{BACKGROUND};color:{INK};font:17px/1.6 {FONT_STACK}}}
 main,footer,.wrap{{max-width:1120px;margin:0 auto;padding:0 20px}}
-header{{background:{HEADER};color:#fff;padding:22px 0 104px}}
-.brand{{font-size:19px;font-weight:bold}} .brand span{{color:#62b0ff}}
-h1{{font-size:clamp(32px,5.2vw,52px);line-height:1.08;letter-spacing:-.025em;max-width:19ch;margin:48px 0 14px;text-wrap:balance}}
+.band{{background:{HEADER};color:#fff;padding:56px 0 112px}}
+h1{{font-size:clamp(32px,5.2vw,52px);line-height:1.08;letter-spacing:-.025em;max-width:19ch;margin:0 0 16px;text-wrap:balance}}
 .intro{{max-width:60ch;color:#c9d8ec;margin:0}}
 main{{margin-top:-64px}}
 @media(min-width:900px){{.hero{{display:grid;grid-template-columns:1fr 440px;gap:48px;align-items:start}}}}
-.top{{background:{SURFACE};color:{INK};border-radius:16px;padding:18px 22px 16px;margin-top:8px}}
+.top{{background:{SURFACE};color:{INK};border-radius:16px;padding:18px 22px 16px;margin:0}}
 @media(max-width:899px){{.top{{margin-top:32px}}}}
 .top h2{{font-size:17px;margin:0 0 8px}} .top a{{font-size:14px;color:{ACCENT}}}
 {TREND_STYLE}
@@ -89,7 +88,7 @@ def _tile(day: date, ranking: Ranking, latest: bool) -> str:
         for c in covered
     )
     stories = "1 story" if len(articles) == 1 else f"{len(articles)} stories"
-    return f"""<li{' class="latest"' if latest else ""}><a class="tile" style="border-color:{CATEGORY_COLORS[top.category]}" href="{day.isoformat()}.html">
+    return f"""<li{' class="latest" id="latest"' if latest else ""}><a class="tile" style="border-color:{CATEGORY_COLORS[top.category]}" href="{day.isoformat()}.html">
 <time datetime="{day.isoformat()}">{long_date(day)}</time>
 <h2>{escape(top.headline)}</h2>
 <ul>{more}</ul>
@@ -105,25 +104,27 @@ def render_index(days: list[tuple[date, Ranking]], history: History = ()) -> str
         if days
         else '<p class="tile">No briefing has been published yet.</p>'
     )
+    links = [("#latest", "Latest briefing")] if days else []
+    if history:
+        links.append(("#trends", "Risks and charts"))
     content += render_trends(history)
     if tiles[1:]:
+        links.append(("#earlier", "Earlier briefings"))
         earlier = "\n".join(tiles[1:])
-        content += (
-            f'<h2 class="part">Earlier briefings</h2><ul class="grid">{earlier}</ul>'
-        )
-    return f"""<!DOCTYPE html>
+        content += f'<h2 class="part" id="earlier">Earlier briefings</h2><ul class="grid">{earlier}</ul>'
+    return themed(f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>{BRAND}: daily briefings</title>
 <style>{STYLE}</style></head><body>
-<header><div class="wrap hero"><div><div class="brand"><span>&#9650;</span> {BRAND}</div>
-<h1>What changed the world's risks today</h1>
-<p class="intro">One briefing per day, sorted into the five risk categories of the WEF Global Risks Report. Every story is confirmed by at least two independent sources.</p></div>{render_top(history)}</div></header>
+{site_header(BRAND, links)}
+<section class="band"><div class="wrap hero"><div><h1>What changed the world's risks today</h1>
+<p class="intro">One briefing per day, sorted into the five risk categories of the WEF Global Risks Report. Every story is confirmed by at least two independent sources.</p></div>{render_top(history)}</div></section>
 <main>{content}</main>
 <footer><p>Produced automatically with AI from public news sources. This is an independent project and not affiliated with the World Economic Forum.</p></footer>
 </body></html>
-"""
+""")
 
 
 def build_site(news_dir: Path = NEWS_DIR, site_dir: Path = SITE_DIR) -> int:
