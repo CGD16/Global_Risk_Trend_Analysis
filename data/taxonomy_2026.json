@@ -1,0 +1,339 @@
+{
+  "report_year": 2026,
+  "categories": {
+    "Economic": [
+      {
+        "subcategory": "Asset bubble burst",
+        "keywords": [
+          "asset bubble",
+          "housing bubble",
+          "stock market crash",
+          "investment fund collapse",
+          "cryptocurrency bubble"
+        ]
+      },
+      {
+        "subcategory": "Concentration of strategic resources and technologies",
+        "keywords": [
+          "resource concentration",
+          "strategic minerals monopoly",
+          "technology access control",
+          "supply chain dominance",
+          "discretionary pricing power"
+        ]
+      },
+      {
+        "subcategory": "Crime and illicit economic activity",
+        "keywords": [
+          "organized crime proliferation",
+          "illicit financial flows",
+          "money laundering",
+          "human trafficking",
+          "weapons trafficking"
+        ]
+      },
+      {
+        "subcategory": "Debt (public, corporate, household)",
+        "keywords": [
+          "corporate debt crisis",
+          "household insolvency",
+          "sovereign debt default",
+          "liquidity crisis",
+          "mass bankruptcy"
+        ]
+      },
+      {
+        "subcategory": "Disruptions to a systemically important supply chain",
+        "keywords": [
+          "supply chain collapse",
+          "global supply shock",
+          "energy supply disruption",
+          "medical supplies shortage",
+          "technological hardware shortage"
+        ]
+      },
+      {
+        "subcategory": "Disruptions to critical infrastructure",
+        "keywords": [
+          "critical infrastructure overload",
+          "cyberattack on utilities",
+          "internet shutdown",
+          "telecommunications failure",
+          "extreme weather damage"
+        ]
+      },
+      {
+        "subcategory": "Economic downturn (recession, stagnation)",
+        "keywords": [
+          "global recession",
+          "economic stagnation",
+          "zero growth economy",
+          "global depression",
+          "contractionary cycle"
+        ]
+      },
+      {
+        "subcategory": "Inflation",
+        "keywords": [
+          "sustained price increases",
+          "purchasing power decline",
+          "cost of living crisis",
+          "goods price surge",
+          "service inflation"
+        ]
+      },
+      {
+        "subcategory": "Talent and/or labour shortages",
+        "keywords": [
+          "labour market mismatch",
+          "skills shortage",
+          "global talent gap",
+          "industry workforce deficit",
+          "geographical labour scarcity"
+        ]
+      }
+    ],
+    "Environmental": [
+      {
+        "subcategory": "Biodiversity loss and ecosystem collapse",
+        "keywords": [
+          "species extinction",
+          "habitat destruction",
+          "ecosystem services",
+          "biodiversity crisis",
+          "marine ecosystems"
+        ]
+      },
+      {
+        "subcategory": "Critical change to Earth systems",
+        "keywords": [
+          "planetary tipping points",
+          "climate thresholds",
+          "sea level rise",
+          "permafrost thaw",
+          "ocean currents disruption"
+        ]
+      },
+      {
+        "subcategory": "Extreme weather events (floods, heatwaves, etc.)",
+        "keywords": [
+          "wildfires",
+          "flooding",
+          "heatwaves",
+          "extreme precipitation",
+          "climate exacerbated storms"
+        ]
+      },
+      {
+        "subcategory": "Natural resource shortages (food, water)",
+        "keywords": [
+          "water insecurity",
+          "food scarcity",
+          "drought impact",
+          "resource mismanagement",
+          "desertification"
+        ]
+      },
+      {
+        "subcategory": "Non-weather-related natural disasters (earthquakes, volcanoes, tsunamis, solar flares, etc.)",
+        "keywords": [
+          "earthquake preparedness",
+          "volcanic eruptions",
+          "tsunami warning",
+          "geomagnetic storms",
+          "asteroid impact"
+        ]
+      },
+      {
+        "subcategory": "Pollution (air, soil, water, etc.)",
+        "keywords": [
+          "air quality degradation",
+          "soil contamination",
+          "water pollution",
+          "oil spills",
+          "radioactive waste"
+        ]
+      }
+    ],
+    "Geopolitical": [
+      {
+        "subcategory": "State-based armed conflict (hot wars, proxy, civil wars, coups, terrorism, etc.)",
+        "keywords": [
+          "state-based armed conflict",
+          "proxy war",
+          "civil war",
+          "political coup",
+          "terrorism"
+        ]
+      },
+      {
+        "subcategory": "Biological, chemical or nuclear weapons or hazards",
+        "keywords": [
+          "biological weapon",
+          "chemical hazard",
+          "nuclear accident",
+          "radiological release",
+          "lab sabotage"
+        ]
+      },
+      {
+        "subcategory": "Geoeconomic confrontation (sanctions, tariffs, investment screening)",
+        "keywords": [
+          "geoeconomic confrontation",
+          "trade sanctions",
+          "investment screening",
+          "economic tariffs",
+          "technology export control"
+        ]
+      },
+      {
+        "subcategory": "Intra-state violence (riots, mass shootings, gang violence, etc.)",
+        "keywords": [
+          "intra-state violence",
+          "mass shooting",
+          "gang violence",
+          "civil unrest riot",
+          "community crime"
+        ]
+      }
+    ],
+    "Societal": [
+      {
+        "subcategory": "Decline in health and well-being",
+        "keywords": [
+          "chronic illness",
+          "mental health crisis",
+          "ageing conditions",
+          "pollution health impact",
+          "excessive consumption habits"
+        ]
+      },
+      {
+        "subcategory": "Erosion of human rights and/or civic freedoms",
+        "keywords": [
+          "freedom of expression",
+          "civic space restrictions",
+          "human rights violations",
+          "non-discrimination laws",
+          "privacy rights protection"
+        ]
+      },
+      {
+        "subcategory": "Inequality (wealth, income)",
+        "keywords": [
+          "wealth distribution gap",
+          "income disparity",
+          "economic polarization",
+          "persistent poverty",
+          "asset inequality"
+        ]
+      },
+      {
+        "subcategory": "Infectious diseases",
+        "keywords": [
+          "zoonotic disease outbreak",
+          "antimicrobial resistance",
+          "pathogen release",
+          "climate change pathogens",
+          "virus spread global"
+        ]
+      },
+      {
+        "subcategory": "Insufficient public infrastructure and social protections",
+        "keywords": [
+          "affordable housing crisis",
+          "social security adequacy",
+          "public education access",
+          "healthcare system strain",
+          "sanitation infrastructure gap"
+        ]
+      },
+      {
+        "subcategory": "Lack of economic opportunity or unemployment",
+        "keywords": [
+          "structural unemployment",
+          "wage stagnation",
+          "automation job displacement",
+          "green transition jobs",
+          "social mobility barriers"
+        ]
+      },
+      {
+        "subcategory": "Involuntary migration or displacement",
+        "keywords": [
+          "climate refugee crisis",
+          "forced displacement",
+          "economic migration",
+          "conflict driven migration",
+          "human made disasters displacement"
+        ]
+      },
+      {
+        "subcategory": "Societal polarization",
+        "keywords": [
+          "ideological divisions",
+          "cultural fragmentation",
+          "political gridlock",
+          "social stability decline",
+          "community polarization"
+        ]
+      }
+    ],
+    "Technological": [
+      {
+        "subcategory": "Adverse outcomes of AI technologies",
+        "keywords": [
+          "artificial intelligence risks",
+          "AI negative consequences",
+          "generative AI impact",
+          "AI ethics challenges"
+        ]
+      },
+      {
+        "subcategory": "Adverse outcomes of frontier technologies (quantum, biotech, geoengineering)",
+        "keywords": [
+          "quantum computing risks",
+          "biotechnology dangers",
+          "geoengineering impacts",
+          "brain-computer interface safety"
+        ]
+      },
+      {
+        "subcategory": "Censorship and surveillance",
+        "keywords": [
+          "digital surveillance rights",
+          "information suppression",
+          "privacy infringement",
+          "freedom of speech threats"
+        ]
+      },
+      {
+        "subcategory": "Cyber insecurity",
+        "keywords": [
+          "cybercrime prevention",
+          "ransomware attacks",
+          "data theft security",
+          "national cyber threats"
+        ]
+      },
+      {
+        "subcategory": "Misinformation and disinformation",
+        "keywords": [
+          "false information spread",
+          "manipulated content risks",
+          "public opinion distortion",
+          "fabricated media threats"
+        ]
+      },
+      {
+        "subcategory": "Online harms",
+        "keywords": [
+          "online child sexual abuse",
+          "digital harassment prevention",
+          "cyber-bullying impact",
+          "mental health online threats"
+        ]
+      }
+    ]
+  }
+}

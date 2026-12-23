@@ -1,7 +1,7 @@
 """Validated contracts for research query planning."""
 
 import re
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated
 
 from pydantic import (
@@ -70,7 +70,10 @@ class SearchRequest(BaseModel):
     query: Query
     start_date: date
     end_date: date
-    max_results: int = Field(default=5, ge=1, le=5, strict=True)
+    max_results: int = Field(default=5, ge=1, le=20, strict=True)
+    # News mode: news of the last day with full text, instead of the date range above.
+    news: bool = False
+    domains: tuple[str, ...] = ()
 
     @model_validator(mode="after")
     def ordered_dates(self) -> "SearchRequest":
@@ -87,6 +90,9 @@ class SearchResult(BaseModel):
     published_date: date | None = None
     source: str | None = None
     excerpt: str | None = None
+    # Internal details for the news agent; not part of the API response.
+    published_at: datetime | None = Field(default=None, exclude=True)
+    text: str | None = Field(default=None, exclude=True)
 
 
 class ResearchResults(ResearchQueries):

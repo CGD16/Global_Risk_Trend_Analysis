@@ -8,6 +8,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from src.schemas.research import SearchRequest, SearchResult
+from src.tools.rss import parse_datetime
 from src.tools.search import SearchToolError
 
 
@@ -41,12 +42,20 @@ class TavilySearchTool:
             "end_date": request.end_date.isoformat(),
             "max_results": request.max_results,
             "search_depth": "basic",
-            "topic": "general",
+            "topic": "news" if request.news else "general",
             "include_published_date": True,
             "include_answer": False,
-            "include_raw_content": False,
+            "include_raw_content": "text" if request.news else False,
             "auto_parameters": False,
         }
+        if request.news:
+            # An explicit date range ranks yesterday's articles first and hides today's.
+            del payload["start_date"], payload["end_date"]
+            payload["time_range"] = "day"
+        if request.domains:
+            payload["include_domains"] = list(request.domains)
+        # Full articles need more room than excerpts.
+        max_bytes = 15_000_000 if request.news else 2_000_000
         http_request = Request(
             "https://api.tavily.com/search",
             data=json.dumps(payload).encode(),
@@ -59,8 +68,8 @@ class TavilySearchTool:
         try:
             with urlopen(http_request, timeout=30) as response:
                 # Bound response memory as well as the number of results.
-                raw = response.read(2_000_001)
-            if len(raw) > 2_000_000:
+                raw = response.read(max_bytes + 1)
+            if len(raw) > max_bytes:
                 raise ValueError("Response too large")
             body = json.loads(raw)
             items = body["results"]
@@ -75,6 +84,8 @@ class TavilySearchTool:
                     url=item["url"],
                     published_date=publication_date(item.get("published_date")),
                     excerpt=item.get("content"),
+                    published_at=parse_datetime(item.get("published_date")),
+                    text=item.get("raw_content"),
                 )
                 result.source = result.url.host
                 results.append(result)

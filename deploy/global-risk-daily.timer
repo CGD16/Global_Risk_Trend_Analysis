@@ -1,0 +1,10 @@
+[Unit]
+Description=Start the Global Risk Trends run at 4:30, so it can be sent at 5:00
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+# Catch up after boot if the computer was off at 4:30.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

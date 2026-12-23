@@ -1,0 +1,247 @@
+"""Render one daily ranking as HTML and plain text.
+
+The same boxes are used for the web page and the email, so the markup is limited to
+tables and inline styles, which email programs support.
+"""
+
+import re
+from datetime import date
+from html import escape
+
+from src.schemas.ranking import RankedArticle, Ranking
+
+BRAND = "Global Risk Trends"
+CATEGORIES = ("Economic", "Environmental", "Geopolitical", "Societal", "Technological")
+ACCENT = "#d9400b"
+FONT = "font-family:Helvetica,Arial,sans-serif;"
+TEXT = f"{FONT}font-size:17px;line-height:1.55;color:#111111;"
+MUTED = f"{FONT}font-size:14px;line-height:1.5;color:#5f5f5f;"
+CRITERIA = (
+    ("systemic_impact", "Systemic impact", 35),
+    ("novelty_escalation", "Novelty", 25),
+    ("urgency", "Urgency", 20),
+    ("source_reliability", "Sources", 20),
+)
+CATEGORY_SENTENCES = 4
+
+
+def selected(ranking: Ranking) -> list[RankedArticle]:
+    return [a for a in ranking.ranked_articles if a.include_in_newsletter]
+
+
+def long_date(day: date) -> str:
+    return f"{day:%A}, {day:%B} {day.day}, {day.year}"
+
+
+def split_summary(summary: str) -> list[tuple[str, list[int]]]:
+    """Split "Text. [1][2] More. [1]" into sentences with their source numbers."""
+    return [
+        (text.strip(), [int(n) for n in re.findall(r"\d+", marks)])
+        for text, marks in re.findall(
+            r"(.+?)\s*((?:\[\d+\])+)(?=\s|$)", summary, re.DOTALL
+        )
+    ]
+
+
+def _link(url: str, label: str, style: str) -> str:
+    if not url.startswith(("https://", "http://")):
+        return label
+    return f'<a href="{escape(url, quote=True)}" style="{style}">{label}</a>'
+
+
+def _sentence(text: str, numbers: list[int], article: RankedArticle) -> str:
+    marks = "".join(
+        _link(
+            article.sources[n - 1].url,
+            f"[{n}]",
+            f"color:{ACCENT};text-decoration:none;",
+        )
+        for n in numbers
+        if 1 <= n <= len(article.sources)
+    )
+    return f'{escape(text)}&nbsp;<span style="font-size:13px;">{marks}</span>'
+
+
+def _box(title: str, content: str, anchor: str) -> str:
+    return f"""
+<table role="presentation" id="{anchor}" width="100%" cellpadding="0" cellspacing="0"
+ style="border:1px solid #111111;background:#ffffff;margin:0 0 36px;"><tr><td class="box" style="padding:22px 24px;">
+<h2 style="{FONT}font-size:20px;line-height:1.3;color:#111111;margin:0;padding:0 0 12px;border-bottom:1px solid #111111;">{escape(title)}</h2>
+{content}
+</td></tr></table>"""
+
+
+def _sources(article: RankedArticle) -> str:
+    links = " &middot; ".join(
+        f"[{i}]&nbsp;"
+        + _link(
+            s.url, escape(s.source_name), "color:#5f5f5f;text-decoration:underline;"
+        )
+        for i, s in enumerate(article.sources, start=1)
+    )
+    return f'<p style="{MUTED}margin:14px 0 0;">Sources: {links}</p>'
+
+
+def _button(article: RankedArticle) -> str:
+    label = f"READ MORE AT {escape(article.sources[0].source_name.upper())}"
+    link = _link(
+        article.url,
+        label,
+        f"{FONT}display:inline-block;background:{ACCENT};color:#ffffff;font-size:14px;"
+        "font-weight:bold;text-decoration:none;padding:12px 20px;",
+    )
+    return f'<p style="text-align:center;margin:22px 0 4px;">{link}</p>'
+
+
+def _score_bars(article: RankedArticle) -> str:
+    rows = ""
+    for name, label, maximum in CRITERIA:
+        points = getattr(article.score_breakdown, name)
+        width = max(1, round(100 * points / maximum))
+        rows += f"""<tr>
+<td width="130" style="{MUTED}padding:5px 0;">{label}</td>
+<td style="padding:5px 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e3e1d8;"><tr><td style="padding:0;">
+<table role="presentation" width="{width}%" cellpadding="0" cellspacing="0" style="background:{ACCENT};"><tr><td height="12" style="font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr></table></td>
+<td width="50" align="right" style="{MUTED}color:#111111;padding:5px 0;white-space:nowrap;">{points}/{maximum}</td></tr>"""
+    return (
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+        f'style="background:#f4f3ee;margin:14px 0 18px;"><tr><td style="padding:14px 18px;">'
+        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">{rows}</table>'
+        "</td></tr></table>"
+    )
+
+
+def _story(article: RankedArticle, full: bool) -> str:
+    sentences = split_summary(article.summary)
+    shown = sentences if full else sentences[:CATEGORY_SENTENCES]
+    # Paragraphs of up to three sentences are easier to read than one block.
+    size = 3 if full else CATEGORY_SENTENCES
+    paragraphs = "".join(
+        f'<p style="{TEXT}margin:0 0 14px;">'
+        + " ".join(
+            _sentence(text, numbers, article) for text, numbers in shown[i : i + size]
+        )
+        + "</p>"
+        for i in range(0, len(shown), size)
+    )
+    count = len(article.sources)
+    return f"""
+<h3 style="{FONT}font-size:20px;line-height:1.3;color:#111111;margin:16px 0 4px;">{escape(article.headline)}</h3>
+<p style="{MUTED}margin:0 0 12px;">&#9650; Risk score {article.total_score}/100 &middot; {escape(article.category)} &middot; {count} independent sources</p>
+{_score_bars(article) if full else ""}{paragraphs}{_sources(article)}{_button(article)}"""
+
+
+def _summary(
+    top: RankedArticle, by_category: dict[str, list[RankedArticle]], name: str
+) -> str:
+    greeting = f"Hey {escape(name)}," if name else "Good morning,"
+    lead = split_summary(top.summary)
+    text = f'<p style="{TEXT}font-weight:bold;margin:16px 0 8px;">{greeting}</p>'
+    if lead:
+        text += f'<p style="{TEXT}margin:0 0 16px;">{_sentence(*lead[0], top)}</p>'
+    groups = [("Top News", "top-news", [top])]
+    groups += [(c, c.lower(), items) for c, items in by_category.items() if items]
+    for title, anchor, items in groups:
+        text += (
+            '<div style="border-top:1px solid #d6d6d6;padding:14px 0 10px;">'
+            f'<p style="{TEXT}font-weight:bold;margin:0 0 6px;"><u>{title}</u></p>'
+        )
+        for item in items:
+            link = f'<a href="#{anchor}" style="color:{ACCENT};text-decoration:none;">'
+            text += f'<p style="{TEXT}margin:0 0 8px;">&#9656; {link}{escape(item.headline)}</a></p>'
+        text += "</div>"
+    return text
+
+
+def _body(ranking: Ranking, day: date, name: str) -> str:
+    articles = selected(ranking)
+    top, rest = articles[0], articles[1:]
+    by_category = {c: [a for a in rest if a.category == c] for c in CATEGORIES}
+    boxes = _box(
+        f"Summary: {long_date(day)}", _summary(top, by_category, name), "summary"
+    )
+    boxes += _box("Top News", _story(top, full=True), "top-news")
+    for category, items in by_category.items():
+        if items:
+            divider = (
+                '<div style="border-top:1px solid #d6d6d6;margin:22px 0 0;"></div>'
+            )
+            content = divider.join(_story(a, full=False) for a in items)
+        else:
+            reason = (
+                "Today's top story is from this category, see Top News."
+                if top.category == category
+                else "No story in this category was confirmed by two independent sources today."
+            )
+            content = f'<p style="{TEXT}margin:16px 0 0;">{reason}</p>'
+        boxes += _box(category, content, category.lower())
+    return boxes
+
+
+FOOTER = (
+    "This briefing is produced automatically with AI from public news sources. Every story is "
+    "reported by at least two independent sources, and the numbers show which source supports "
+    "each sentence. A sentence with one number rests on a single source. Automated checks can "
+    "miss errors, so please follow the links for important decisions."
+)
+
+
+def render_page(
+    ranking: Ranking, day: date, name: str = "", email: bool = False, site_url: str = ""
+) -> str:
+    """Return the complete document, as an email or as the page of one day."""
+    if email:
+        web = f"{site_url.rstrip('/')}/{day.isoformat()}.html" if site_url else ""
+        top = _link(web, "View in browser", "color:#5f5f5f;") if web else ""
+        contact = "Found a mistake or want to unsubscribe? Just reply to this email."
+    else:
+        top = '<a href="index.html" style="color:#5f5f5f;">&larr; All briefings</a>'
+        contact = "Found a mistake? Please reply to the newsletter email."
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{BRAND}: {long_date(day)}</title>
+<style>@media (max-width:600px){{.box{{padding:18px 16px !important}}.page{{padding:20px 10px !important}}}}
+a:focus-visible{{outline:2px solid {ACCENT};outline-offset:2px}}</style></head>
+<body style="margin:0;padding:0;background:#ffffff;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" class="page" style="padding:28px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:720px;text-align:left;"><tr><td>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;"><tr>
+<td style="{FONT}font-size:20px;font-weight:bold;color:#111111;"><span style="color:{ACCENT};">&#9650;</span> {BRAND}</td>
+<td align="right" style="{MUTED}">{top}</td></tr></table>
+{_body(ranking, day, name)}
+<p style="{MUTED}margin:0 0 10px;">{FOOTER}</p>
+<p style="{MUTED}margin:0;">{contact}</p>
+</td></tr></table></td></tr></table></body></html>
+"""
+
+
+def render_text(ranking: Ranking, day: date, name: str = "") -> str:
+    """Plain-text version for email programs that do not show HTML."""
+    lines = [
+        f"{BRAND}: {long_date(day)}",
+        "",
+        f"Hey {name}," if name else "Good morning,",
+    ]
+    for index, article in enumerate(selected(ranking)):
+        title = "TOP NEWS" if index == 0 else article.category.upper()
+        sentences = split_summary(article.summary)
+        shown = sentences if index == 0 else sentences[:CATEGORY_SENTENCES]
+        lines += [
+            "",
+            f"{title} | Risk score {article.total_score}/100",
+            article.headline,
+            "",
+        ]
+        lines += [
+            f"{text} {''.join(f'[{n}]' for n in numbers)}" for text, numbers in shown
+        ]
+        lines += [
+            f"[{i}] {s.source_name}: {s.url}" for i, s in enumerate(article.sources, 1)
+        ]
+    lines += [
+        "",
+        FOOTER,
+        "Found a mistake or want to unsubscribe? Just reply to this email.",
+    ]
+    return "\n".join(lines) + "\n"

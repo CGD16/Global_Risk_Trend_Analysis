@@ -51,7 +51,7 @@ def generate_queries(request: ResearchRequest) -> ResearchQueries:
         error_payload = {
             "content": content,
             "error": str(exc),
-            "errors": exc.errors(),
+            "errors": exc.errors(include_url=False, include_context=False),
         }
         debug_research_plan_path.write_text(
             json.dumps(error_payload, ensure_ascii=False, indent=2),

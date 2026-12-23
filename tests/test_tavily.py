@@ -109,7 +109,7 @@ def test_endpoint_search_deduplication_and_failure(monkeypatch):
     monkeypatch.setattr(
         research_agent,
         "complete",
-        lambda *a: ('{"queries":["trade risks","conflict risks"]}', None),
+        lambda *a, **k: ('{"queries":["trade risks","conflict risks"]}', None),
     )
     calls = []
 

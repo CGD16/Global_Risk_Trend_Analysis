@@ -1,0 +1,40 @@
+# Quellenauswahl
+
+Stand der Prüfung: 2026-12-23. Geprüft wurden `robots.txt`, `/.well-known/tdmrep.json`
+und, soweit auffindbar, die Nutzungsbedingungen. Das ist eine technische Prüfung und
+keine Rechtsberatung. Bedingungen ändern sich, deshalb regelmäßig neu prüfen.
+
+**Regel:** Eine Quelle wird nicht verwendet, wenn sie KI-Nutzung oder Text- und
+Data-Mining untersagt oder in der `robots.txt` KI-Bots wie ClaudeBot sperrt.
+
+## Verwendet
+
+| Quelle | Befund |
+| --- | --- |
+| ZDF, Deutschlandfunk, The Independent, UN News | Keine KI-Sperre gefunden. Nutzung nur privat und nicht kommerziell. |
+| RFE/RL | Weiterverwendung mit Quellenangabe erlaubt, KI-Training verboten. Vom US-Staat finanziert. |
+| Global Voices | Creative Commons, Namensnennung und Link nötig. |
+| Mongabay | CC BY-ND 4.0: keine bearbeiteten Fassungen der Texte. |
+| CISA, Federal Reserve, ECB | Amtliche Primärquellen. |
+| Kyiv Independent, Africanews | Keine KI-Sperre gefunden, Nutzungsbedingungen nicht auffindbar. Noch zu klären. |
+
+## Ausgeschlossen
+
+| Quelle | Grund |
+| --- | --- |
+| BBC | Untersagt KI-Nutzung, RAG und Text-Mining, sperrt Tavily |
+| Financial Times, Al Jazeera, The Guardian | Untersagen KI-Nutzung |
+| Deutsche Welle | Untersagt automatisiertes Auslesen |
+| Tagesschau | Vorbehalt nach § 44b Abs. 3 UrhG |
+| France 24 | Maschinenlesbarer Vorbehalt (`tdm-reservation: 1`) |
+| AP, Bloomberg, NPR | Sperren KI-Bots |
+| Straits Times | Untersagt Scraping |
+| ProPublica | Untersagt automatische Übernahme |
+| Reuters | Kein öffentlicher Zugang |
+| Nature | Über die Suche nur Fachaufsätze |
+
+## Versand
+
+Der Newsletter enthält eigene Zusammenfassungen mit Links, keine Artikeltexte oder Bilder.
+Mehrere Quellen erlauben nur die private, nicht kommerzielle Nutzung. Vor einem Versand an
+Dritte sind Genehmigungen einzuholen oder diese Quellen zu entfernen.

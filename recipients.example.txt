@@ -1,0 +1,2 @@
+# Copy to recipients.txt (ignored by Git). One person per line, only with their consent.
+Anna Example <anna@example.org>

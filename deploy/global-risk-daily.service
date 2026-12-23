@@ -1,0 +1,8 @@
+[Unit]
+Description=Global Risk Trends: create the briefing and send it at 5:00
+
+[Service]
+Type=oneshot
+WorkingDirectory=__PROJECT__
+ExecStart=__UV__ run --env-file .env python -m src.daily --send --send-at 05:00
+TimeoutStartSec=2h
