@@ -12,6 +12,7 @@ import logging
 import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from itertools import batched
 from pathlib import Path
@@ -51,12 +52,14 @@ PROMPT_DIR = ROOT / "prompts"
 OUTPUT_DIR = ROOT / "dist" / "news"
 
 RISKS_PER_SEARCH = 3  # 33 risks -> 12 searches
-MAX_FOLLOW_UPS = 4  # searches per category for a second source
+MAX_SEARCHES = 32  # paid searches per run, shared by all steps
+MIN_EVENTS = 3  # below this, a category is searched more broadly
 FULL_TEXT_CHARS = 1200  # shorter texts are only teasers
 MAX_EVENTS = 8  # confirmed events per category
 BATCH_SIZE = 25
 MAX_ARTICLES_PER_CATEGORY = 80
 MAX_SOURCES_PER_EVENT = 5
+MAX_CANDIDATES = 10  # loaded articles compared with one event
 MAX_SOURCE_CHARS = 4000
 
 # Opinion and paid content are kept apart from news; videos have no usable text.
@@ -65,12 +68,51 @@ NOT_NEWS = re.compile(
     re.IGNORECASE,
 )
 
+# Readers must be able to read the sources, so only English and German editions are used:
+# no fr.example.org, example.org/es/..., wto.org/french/... or ecb.europa.eu/....it.html.
+LANGUAGE_CODES = "ar|bg|bn|cs|da|el|es|et|fa|fi|fr|ga|hr|hu|it|ja|ko|lt|lv|mg|mt|nl|pl|pt|ro|ru|sk|sl|sr|sv|sw|tr|ur|zh"
+OTHER_LANGUAGE = re.compile(
+    rf"^(?:{LANGUAGE_CODES})\.|/(?:{LANGUAGE_CODES}|french|spanish)/|\.(?:{LANGUAGE_CODES})\.html$",
+    re.IGNORECASE,
+)
+
 # "Dozens" cannot be checked against a figure, so it must not appear in a headline.
 VAGUE_QUANTITY = re.compile(
     r"\b(dozens|scores|hundreds|thousands|millions)\b", re.IGNORECASE
 )
 
-Sources = dict[str, dict[str, list[str]]]
+# Broad terms for categories that have too few confirmed events after the precise search.
+BROAD_SEARCH: dict[Category, str] = {
+    "Economic": "global economy news",
+    "Environmental": "climate disaster news",
+    "Geopolitical": "geopolitics breaking",
+    "Societal": "society trends",
+    "Technological": "AI tech news",
+}
+
+Sources = dict[str, dict]
+
+
+@dataclass
+class Run:
+    """State shared by all steps of one run."""
+
+    tool: SearchTool
+    sources: Sources
+    start: datetime
+    end: datetime
+    articles: list[Article]
+    searches_left: int
+    used: set[str] = field(default_factory=set)  # URLs that already belong to an event
+
+    def search(self, query: str, sources: Sources | None = None) -> list[Article]:
+        if self.searches_left <= 0:
+            return []
+        self.searches_left -= 1
+        found = _search(self.tool, query, sources or self.sources, self.start, self.end)
+        known = {a.url.split("?")[0] for a in self.articles}
+        self.articles += [a for a in found if a.url.split("?")[0] not in known]
+        return found
 
 
 # --- Rules that must not depend on the model ---
@@ -80,9 +122,9 @@ def publisher_of(url: str, sources: Sources) -> str | None:
     """Return the trusted publisher of a URL, or None if it is not an article we accept."""
     parts = urlsplit(url)
     host = parts.hostname or ""
-    if len(parts.path.strip("/")) < 8 or NOT_NEWS.search(
-        parts.path
-    ):  # also drops home pages
+    if len(parts.path.strip("/")) < 8 or NOT_NEWS.search(parts.path):
+        return None  # also drops home pages
+    if OTHER_LANGUAGE.search(host + parts.path):
         return None
     for name, config in sources.items():
         if any(host == d or host.endswith("." + d) for d in config["domains"]):
@@ -195,7 +237,13 @@ def collect(
     Single failures are tolerated.
     """
     jobs = [
-        (lambda url=url, name=name: _recent(fetch_feed(url, name), start, end))
+        (
+            lambda url=url, name=name: [
+                a
+                for a in _recent(fetch_feed(url, name), start, end)
+                if not OTHER_LANGUAGE.search(a.url.split("//")[-1])
+            ]
+        )
         for name, config in sources.items()
         for url in config["feeds"]
     ]
@@ -311,19 +359,36 @@ def group_events(articles: list[Article]) -> list[tuple[str, list[Article]]]:
     return events
 
 
-def find_second_source(
+def _names(text: str) -> set[str]:
+    """Names and numbers are mostly spelled alike in English and German."""
+    return {w for w in re.findall(r"\b(?:[A-Z]\w{2,}|\d{2,})\b", text)} - {
+        "The", "And", "For", "After", "With", "From", "How", "Why", "What", "Die", "Der", "Das",
+    }  # fmt: skip
+
+
+def related(
     headline: str,
     known: list[Article],
-    tool: SearchTool,
-    sources: Sources,
-    start: datetime,
-    end: datetime,
+    articles: list[Article],
+    other_publishers: bool = True,
 ) -> list[Article]:
-    """Search for the event itself and return all articles that report it."""
+    """Return already loaded articles that share at least two names with the event."""
+    names = _names(f"{headline} {known[0].title} {known[0].teaser}")
     urls = {a.url for a in known}
-    candidates = [
-        a for a in _search(tool, headline, sources, start, end) if a.url not in urls
+    publishers = {a.publisher for a in known} if other_publishers else set()
+    scored = [
+        (len(names & _names(f"{a.title} {a.teaser}")), a)
+        for a in articles
+        if a.url not in urls and a.publisher not in publishers
     ]
+    scored = sorted((s for s in scored if s[0] >= 2), key=lambda s: s[0], reverse=True)
+    return [a for _, a in scored[:MAX_CANDIDATES]]
+
+
+def add_matches(
+    headline: str, known: list[Article], candidates: list[Article]
+) -> list[Article]:
+    """Add the candidates that report the same event."""
     if not candidates:
         return known
     payload = {
@@ -331,6 +396,22 @@ def find_second_source(
         "articles": _listing(candidates),
     }
     return known + _pick(_ask("news_match", payload, Matches, 200).ids, candidates)
+
+
+def already_published(headline: str, members: list[Article], run: Run) -> bool:
+    """Check whether the event is part of the briefing already, also in another category."""
+    if any(a.url in run.used for a in members):
+        return True
+    published = [a for a in run.articles if a.url in run.used]
+    candidates = related(headline, members, published, other_publishers=False)
+    return len(add_matches(headline, members, candidates)) > len(members)
+
+
+def find_second_source(headline: str, known: list[Article], run: Run) -> list[Article]:
+    """Search for the event itself and return all articles that report it."""
+    urls = {a.url for a in known}
+    found = [a for a in run.search(headline) if a.url not in urls]
+    return add_matches(headline, known, found)
 
 
 def write_checked_summary(
@@ -419,6 +500,8 @@ def cite(facts: list[Fact], articles: list[Article]) -> str:
 
 # --- Pipeline ---
 
+ONE_SOURCE = "Only one independent source"
+
 
 def _sources(articles: list[Article]) -> list[Source]:
     return [
@@ -427,69 +510,145 @@ def _sources(articles: list[Article]) -> list[Source]:
     ]
 
 
+Group = tuple[str, list[Article]]
+
+
+def confirm(
+    category: Category, subcategory: str, headline: str, members: list[Article]
+) -> NewsEvent | str:
+    """Return the fact-checked event, or the reason why it is not confirmed."""
+    used = independent(members)[:MAX_SOURCES_PER_EVENT]
+    if len(used) >= 2:
+        # Full texts also reveal copied agency reports, so check independence again.
+        used = independent(with_full_text(used))
+    if len(used) < 2:
+        return ONE_SOURCE
+    title, facts, removed = write_checked_summary(headline, used)
+    if not title or not facts:
+        return "Central event not confirmed by two sources"
+    facts.sort(key=lambda fact: not fact.confirmed)  # lead with what is confirmed
+    return NewsEvent(
+        category=category,
+        subcategory=subcategory,
+        headline=title,
+        summary=cite(facts, used),
+        facts=facts,
+        removed=removed,
+        sources=_sources(used),
+        published_at=max(a.published_at for a in used),
+    )
+
+
 def process_category(
     category: Category,
-    articles: list[Article],
     subcategories: dict[str, str],
-    tool: SearchTool,
-    sources: Sources,
-    start: datetime,
-    end: datetime,
+    taxonomy: Taxonomy,
+    run: Run,
+    searches: int,
 ) -> tuple[list[NewsEvent], list[UnconfirmedEvent]]:
+    """Confirm events; widen the search step by step while there are fewer than MIN_EVENTS."""
     events: list[NewsEvent] = []
     unconfirmed: list[UnconfirmedEvent] = []
-    follow_ups = 0
-    # sorted() is stable: the model's importance order is kept within each group.
-    groups = sorted(group_events(articles), key=lambda g: len(independent(g[1])) < 2)
-    for headline, members in groups:
-        if len(events) >= MAX_EVENTS:
-            break
-        subcategory = Counter(subcategories[a.url] for a in members).most_common(1)[0][
-            0
-        ]
-        reason = "Only one independent source"
-        try:
-            if len(independent(members)) < 2 and follow_ups < MAX_FOLLOW_UPS:
-                follow_ups += 1
-                members = find_second_source(
-                    headline, members, tool, sources, start, end
-                )
-            used = independent(members)[:MAX_SOURCES_PER_EVENT]
-            if len(used) >= 2:
-                # Full texts also reveal copied agency reports, so check independence again.
-                used = independent(with_full_text(used))
-            if len(used) >= 2:
-                title, facts, removed = write_checked_summary(headline, used)
-                if title and facts:
-                    # Lead with what is confirmed.
-                    facts.sort(key=lambda fact: not fact.confirmed)
-                    events.append(
-                        NewsEvent(
-                            category=category,
-                            subcategory=subcategory,
-                            headline=title,
-                            summary=cite(facts, used),
-                            facts=facts,
-                            removed=removed,
-                            sources=_sources(used),
-                            published_at=max(a.published_at for a in used),
-                        )
-                    )
+    lowest = run.searches_left - searches  # leave the rest to the other categories
+
+    def attempt(groups: list[Group], search: bool) -> list[Group]:
+        """Return the groups that still have only one source."""
+        single = []
+        for headline, members in groups:
+            if len(events) >= MAX_EVENTS:
+                break
+            try:
+                if already_published(headline, members, run):
                     continue
-                reason = "Central event not confirmed by two sources"
-        except (InvalidModelOutput, SearchToolError, OpenAIError) as exc:
-            logger.warning("Event skipped (%s)", type(exc).__name__)
-            reason = "Check failed"
-        unconfirmed.append(
-            UnconfirmedEvent(
-                category=category,
-                subcategory=subcategory,
-                headline=headline,
-                reason=reason,
-                sources=_sources(members),
-            )
+                if len(independent(members)) < 2:
+                    if search:
+                        members = find_second_source(headline, members, run)
+                    else:
+                        candidates = related(headline, members, run.articles)
+                        members = add_matches(headline, members, candidates)
+                    if any(a.url in run.used for a in members):
+                        continue
+                names = Counter(
+                    subcategories[a.url] for a in members if a.url in subcategories
+                )
+                subcategory = names.most_common(1)[0][0]
+                result = confirm(category, subcategory, headline, members)
+            except (InvalidModelOutput, SearchToolError, OpenAIError) as exc:
+                logger.warning("Event skipped (%s)", type(exc).__name__)
+                result = "Check failed"
+            if isinstance(result, NewsEvent):
+                events.append(result)
+                run.used.update(a.url for a in members)
+            elif result == ONE_SOURCE:
+                single.append((headline, members))
+            else:
+                unconfirmed.append(_unconfirmed(headline, members, result))
+        return single
+
+    def _unconfirmed(
+        headline: str, members: list[Article], reason: str
+    ) -> UnconfirmedEvent:
+        return UnconfirmedEvent(
+            category=category,
+            subcategory=next(
+                subcategories[a.url] for a in members if a.url in subcategories
+            ),
+            headline=headline,
+            reason=reason,
+            sources=_sources(members),
         )
-    return events, unconfirmed
+
+    def groups_of(articles: list[Article]) -> list[Group]:
+        relevant = [
+            a for a in articles if a.url in subcategories and a.url not in run.used
+        ]
+        # sorted() is stable: the model's importance order is kept within each group.
+        return (
+            sorted(group_events(relevant), key=lambda g: len(independent(g[1])) < 2)
+            if relevant
+            else []
+        )
+
+    # Step 1: precise. Compare with all loaded articles first, which costs no search.
+    single = attempt(groups_of(run.articles), search=False)
+    searched: list[Group] = []
+    lookups = 0
+    # The two most important open events are always looked up, more only if needed. Two
+    # searches are kept for the broader steps.
+    while single and run.searches_left > lowest + 2:
+        if len(events) >= MIN_EVENTS and lookups >= 2:
+            break
+        lookups += 1
+        searched += attempt([single.pop(0)], search=True)
+    # Step 2: broad terms. Step 3: the same with regional and specialist media only.
+    specialists = {n: c for n, c in run.sources.items() if c.get("specialist")}
+    for step, sources in ((2, run.sources), (3, specialists)):
+        if len(events) >= MIN_EVENTS or run.searches_left <= lowest or not sources:
+            continue
+        known = {a.url for a in run.articles}
+        try:
+            run.search(BROAD_SEARCH[category], sources)
+            new = [a for a in run.articles if a.url not in known]
+            subcategories |= classify(new, taxonomy)[category]
+            single += attempt(groups_of(new), search=False)
+        except (InvalidModelOutput, SearchToolError, OpenAIError) as exc:
+            logger.warning("Step %d failed (%s)", step, type(exc).__name__)
+            continue
+        logger.info(
+            "%s, step %d: %d new articles, %d confirmed events",
+            category, step, len(new), len(events),
+        )  # fmt: skip
+    unconfirmed += [_unconfirmed(h, m, ONE_SOURCE) for h, m in searched + single]
+    return events, [
+        u for u in unconfirmed if not any(s.url in run.used for s in u.sources)
+    ]
+
+
+def count_coverage(classified: dict[Category, dict[str, str]]) -> dict[str, int]:
+    """Count the relevant articles of every risk."""
+    return dict(
+        Counter(risk for risks in classified.values() for risk in risks.values())
+    )
 
 
 def scout_news(
@@ -508,18 +667,25 @@ def scout_news(
     counts = Counter(a.publisher for a in articles)
     logger.info("%d articles: %s", len(articles), dict(counts.most_common()))
     report = NewsReport(window_start=start, window_end=end, events=[], unconfirmed=[])
-    for category, subcategories in classify(articles, taxonomy).items():
-        relevant = [a for a in articles if a.url in subcategories]
-        if not relevant:
-            logger.info("%s: no relevant articles", category)
-            continue
+    first_searches = sum(
+        -(-len(items) // RISKS_PER_SEARCH) for items in taxonomy.categories.values()
+    )
+    run = Run(tool, sources, start, end, articles, MAX_SEARCHES - first_searches)
+    classified = classify(articles, taxonomy)
+    report.coverage = count_coverage(classified)
+    report.publishers = dict(counts)
+    for position, (category, subcategories) in enumerate(classified.items()):
+        searches = run.searches_left // (len(classified) - position)
+        relevant = len(subcategories)
         events, unconfirmed = process_category(
-            category, relevant, subcategories, tool, sources, start, end
+            category, subcategories, taxonomy, run, searches
         )
         logger.info(
             "%s: %d relevant articles, %d confirmed events, %d unconfirmed",
-            category, len(relevant), len(events), len(unconfirmed),
+            category, relevant, len(events), len(unconfirmed),
         )  # fmt: skip
+        if len(events) < MIN_EVENTS:
+            logger.warning("%s: fewer than %d confirmed events", category, MIN_EVENTS)
         report.events += events
         report.unconfirmed += unconfirmed
     return report

@@ -26,7 +26,7 @@ WEF report (PDF) ──► 1. Taxonomy agent   once: 33 risks and search keyword
                               │
 RSS feeds, Tavily ──► 2. News agent      daily: collect, classify, group, fact-check
                               │
-                      3. Eval agent      score 0-100, select up to 10 stories
+                      3. Eval agent      score 0-100, select up to 25 stories
                               │
                       4. Publisher       website and email newsletter
 ```
@@ -36,8 +36,30 @@ reliable is plain code: time window, allowed sources, links, dates, totals and s
 
 **Two-source rule.** A story is published only if two independent sources confirm its
 central event. Reprinted agency reports do not count as a second source. If only one source
-is known, the agent searches for another one. Unconfirmed stories are stored with the reason,
+is known, the agent looks for another one. Unconfirmed stories are stored with the reason,
 but never published.
+
+**Stepwise search.** The goal is at least three stories per category:
+
+1. Search with the keywords of the risks, compare all loaded articles, and look up the most
+   important open events.
+2. With fewer than three confirmed stories: search with a broad term such as `global economy
+   news`.
+3. Still fewer: repeat this with regional and specialist media only (`"specialist": true` in
+   `data/news_sources.json`).
+
+If two sources still cannot be found, the category stays below three; nothing is made up.
+
+**Risk table and charts.** The start page ranks all 33 risks and shows how many places each one
+gained or lost. The reader chooses the comparison (day, week, month, year) and the view: table,
+rank over time, comparison with the ranks of the WEF report, heatmap or the five categories.
+Periods without enough data cannot be chosen yet. Points are the average of dominance (share of
+articles) and importance (highest confirmed score). They measure attention in the news, not
+the actual risk. The history is read from `dist/news/`, which is not in Git, so back that
+folder up.
+
+**Boundaries.** Only articles of the last 24 hours with a clear publication time, only English
+and German editions, and every event only once, even if it fits two categories.
 
 **Fact check.** A second pass compares the headline and every sentence with the source texts.
 Unsupported or contradicted sentences are removed, and figures must occur literally in a
@@ -45,7 +67,7 @@ source. Each remaining sentence links to its sources, for example `[1][2]`.
 
 **Scoring.** The rubric is fixed in `data/scoring_rubric.json`, so that days stay comparable:
 systemic impact (35), novelty or escalation (25), urgency (20), source reliability (20).
-The best story of each category is selected first, the rest by score.
+The three best stories of each category are selected first, the rest by score.
 
 The rules are documented in [docs/editorial_principles.md](docs/editorial_principles.md)
 and [docs/source_policy.md](docs/source_policy.md) (both in German).
@@ -202,6 +224,7 @@ Files you can edit:
 
 | File | Content |
 | --- | --- |
+| `data/wef_ranks_2026.json` | Ranks of the 33 risks as printed in the WEF report (figure 10) |
 | `data/news_sources.json` | Permitted publishers with domains and RSS feeds |
 | `data/scoring_rubric.json` | Explanation of the scoring criteria; the maximum points are also fixed in the code |
 | `data/taxonomy_2026.json` | Risks and search keywords |
@@ -276,6 +299,7 @@ memory during a run.
 | `APITimeoutError` or very slow runs | The model runs on the CPU. `ollama ps` should show `100% GPU`; check the driver with `nvidia-smi`. |
 | `502` on `/llm/test` | Model name or address is wrong. Check the active backend as shown in [Setup](#setup). |
 | `Tavily is not configured` | `TAVILY_API_KEY` is missing, or the command was started without `--env-file .env`. |
+| `Tavily search failed (HTTP 401 ...)` | The key is invalid or was revoked. Create a new one at [app.tavily.com](https://app.tavily.com). The run continues with RSS feeds only. |
 | `Missing in .env: SMTP_...` | The mail settings are incomplete. |
 | Few or no stories | Often expected: only stories with two independent sources are published. See `unconfirmed` in `dist/news/<date>.json`. |
 | `500` on `/site/` | The website has not been built yet. Run `src.daily` first. |

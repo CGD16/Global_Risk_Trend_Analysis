@@ -1,0 +1,167 @@
+{
+  "Asset bubble burst": {
+    "short": "Asset bubble bursts",
+    "two_years": 18,
+    "ten_years": 27
+  },
+  "Concentration of strategic resources and technologies": {
+    "short": "Concentration of strategic resources and technologies",
+    "two_years": 15,
+    "ten_years": 11
+  },
+  "Crime and illicit economic activity": {
+    "short": "Crime and illicit economic activity",
+    "two_years": 23,
+    "ten_years": 29
+  },
+  "Debt (public, corporate, household)": {
+    "short": "Debt",
+    "two_years": 16,
+    "ten_years": 17
+  },
+  "Disruptions to a systemically important supply chain": {
+    "short": "Disruptions to a systemically important supply chain",
+    "two_years": 19,
+    "ten_years": 26
+  },
+  "Disruptions to critical infrastructure": {
+    "short": "Disruptions to critical infrastructure",
+    "two_years": 22,
+    "ten_years": 23
+  },
+  "Economic downturn (recession, stagnation)": {
+    "short": "Economic downturn",
+    "two_years": 11,
+    "ten_years": 24
+  },
+  "Inflation": {
+    "short": "Inflation",
+    "two_years": 21,
+    "ten_years": 31
+  },
+  "Talent and/or labour shortages": {
+    "short": "Talent and/or labour shortages",
+    "two_years": 29,
+    "ten_years": 32
+  },
+  "Biodiversity loss and ecosystem collapse": {
+    "short": "Biodiversity loss and ecosystem collapse",
+    "two_years": 26,
+    "ten_years": 2
+  },
+  "Critical change to Earth systems": {
+    "short": "Critical change to Earth systems",
+    "two_years": 24,
+    "ten_years": 3
+  },
+  "Extreme weather events (floods, heatwaves, etc.)": {
+    "short": "Extreme weather events",
+    "two_years": 4,
+    "ten_years": 1
+  },
+  "Natural resource shortages (food, water)": {
+    "short": "Natural resource shortages",
+    "two_years": 17,
+    "ten_years": 6
+  },
+  "Non-weather-related natural disasters (earthquakes, volcanoes, tsunamis, solar flares, etc.)": {
+    "short": "Non-weather related natural disasters",
+    "two_years": 32,
+    "ten_years": 33
+  },
+  "Pollution (air, soil, water, etc.)": {
+    "short": "Pollution",
+    "two_years": 9,
+    "ten_years": 10
+  },
+  "State-based armed conflict (hot wars, proxy, civil wars, coups, terrorism, etc.)": {
+    "short": "State-based armed conflict",
+    "two_years": 5,
+    "ten_years": 12
+  },
+  "Biological, chemical or nuclear weapons or hazards": {
+    "short": "Biological, chemical or nuclear weapons or hazards",
+    "two_years": 28,
+    "ten_years": 20
+  },
+  "Geoeconomic confrontation (sanctions, tariffs, investment screening)": {
+    "short": "Geoeconomic confrontation",
+    "two_years": 1,
+    "ten_years": 19
+  },
+  "Intra-state violence (riots, mass shootings, gang violence, etc.)": {
+    "short": "Intrastate violence",
+    "two_years": 25,
+    "ten_years": 30
+  },
+  "Decline in health and well-being": {
+    "short": "Decline in health and well-being",
+    "two_years": 31,
+    "ten_years": 28
+  },
+  "Erosion of human rights and/or civic freedoms": {
+    "short": "Erosion of human rights and/or of civic freedoms",
+    "two_years": 8,
+    "ten_years": 16
+  },
+  "Inequality (wealth, income)": {
+    "short": "Inequality",
+    "two_years": 7,
+    "ten_years": 7
+  },
+  "Infectious diseases": {
+    "short": "Infectious diseases",
+    "two_years": 27,
+    "ten_years": 22
+  },
+  "Insufficient public infrastructure and social protections": {
+    "short": "Insufficient public infrastructure and social protections",
+    "two_years": 20,
+    "ten_years": 21
+  },
+  "Lack of economic opportunity or unemployment": {
+    "short": "Lack of economic opportunity or unemployment",
+    "two_years": 13,
+    "ten_years": 14
+  },
+  "Involuntary migration or displacement": {
+    "short": "Involuntary migration or displacement",
+    "two_years": 10,
+    "ten_years": 13
+  },
+  "Societal polarization": {
+    "short": "Societal polarization",
+    "two_years": 3,
+    "ten_years": 9
+  },
+  "Adverse outcomes of AI technologies": {
+    "short": "Adverse outcomes of AI technologies",
+    "two_years": 30,
+    "ten_years": 5
+  },
+  "Adverse outcomes of frontier technologies (quantum, biotech, geoengineering)": {
+    "short": "Adverse outcomes of frontier technologies",
+    "two_years": 33,
+    "ten_years": 25
+  },
+  "Censorship and surveillance": {
+    "short": "Censorship and surveillance",
+    "two_years": 14,
+    "ten_years": 15
+  },
+  "Cyber insecurity": {
+    "short": "Cyber insecurity",
+    "two_years": 6,
+    "ten_years": 8
+  },
+  "Misinformation and disinformation": {
+    "short": "Misinformation and disinformation",
+    "two_years": 2,
+    "ten_years": 4
+  },
+  "Online harms": {
+    "short": "Online harms",
+    "two_years": 12,
+    "ten_years": 18
+  }
+}

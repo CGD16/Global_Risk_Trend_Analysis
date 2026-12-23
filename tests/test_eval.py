@@ -64,6 +64,7 @@ def test_total_is_calculated_and_sorted(monkeypatch):
 
 
 def test_every_category_is_selected_before_filling_up(monkeypatch):
+    monkeypatch.setattr(eval_agent.select, "__defaults__", (10,))
     names = {f"Event {i}": 30 - i for i in range(12)}
     score_by_name(monkeypatch, names | {"Weak societal": 0})
     events = [event(n) for n in names] + [event("Weak societal", "Societal")]
@@ -71,6 +72,16 @@ def test_every_category_is_selected_before_filling_up(monkeypatch):
     chosen = [a.headline for a in ranking.ranked_articles if a.include_in_newsletter]
     assert len(chosen) == 10
     assert "Weak societal" in chosen and "Event 8" in chosen and "Event 9" not in chosen
+
+
+def test_three_stories_per_category_come_before_better_scores(monkeypatch):
+    strong = {f"Strong {i}": 35 - i for i in range(25)}
+    weak = {f"Weak {i}": i for i in range(4)}
+    score_by_name(monkeypatch, strong | weak)
+    events = [event(n) for n in strong] + [event(n, "Societal") for n in weak]
+    chosen = [a for a in eval_agent.rank(report(events)).ranked_articles if a.include_in_newsletter]
+    assert len(chosen) == 25
+    assert sum(a.category == "Societal" for a in chosen) == 3
 
 
 @pytest.mark.parametrize("ids", [[], [2], [1, 2]])

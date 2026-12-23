@@ -21,6 +21,13 @@ from src.publish.render import (
     render_page,
     selected,
 )
+from src.publish.standings import (
+    TREND_STYLE,
+    History,
+    load_standings,
+    render_top,
+    render_trends,
+)
 from src.schemas.ranking import Ranking
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,6 +43,12 @@ header{{background:{HEADER};color:#fff;padding:22px 0 104px}}
 h1{{font-size:clamp(32px,5.2vw,52px);line-height:1.08;letter-spacing:-.025em;max-width:19ch;margin:48px 0 14px;text-wrap:balance}}
 .intro{{max-width:60ch;color:#c9d8ec;margin:0}}
 main{{margin-top:-64px}}
+@media(min-width:900px){{.hero{{display:grid;grid-template-columns:1fr 440px;gap:48px;align-items:start}}}}
+.top{{background:{SURFACE};color:{INK};border-radius:16px;padding:18px 22px 16px;margin-top:8px}}
+@media(max-width:899px){{.top{{margin-top:32px}}}}
+.top h2{{font-size:17px;margin:0 0 8px}} .top a{{font-size:14px;color:{ACCENT}}}
+{TREND_STYLE}
+main h2.part,#trends>h2{{font-size:clamp(24px,3vw,32px);line-height:1.2;letter-spacing:-.02em;margin:52px 0 10px}}
 .grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px;list-style:none;margin:0;padding:0}}
 .tile{{display:flex;flex-direction:column;height:100%;background:{SURFACE};border:2px solid {ACCENT};border-radius:16px;padding:24px 26px;color:inherit;text-decoration:none}}
 .tile:hover h2{{color:{ACCENT}}}
@@ -84,22 +97,29 @@ def _tile(day: date, ranking: Ranking, latest: bool) -> str:
 </a></li>"""
 
 
-def render_index(days: list[tuple[date, Ranking]]) -> str:
-    tiles = "\n".join(_tile(day, r, latest=i == 0) for i, (day, r) in enumerate(days))
+def render_index(days: list[tuple[date, Ranking]], history: History = ()) -> str:
+    """The start page: risk table, latest briefing, charts, earlier briefings."""
+    tiles = [_tile(day, r, latest=i == 0) for i, (day, r) in enumerate(days)]
     content = (
-        f'<ul class="grid">{tiles}</ul>'
+        f'<ul class="grid">{tiles[0]}</ul>'
         if days
         else '<p class="tile">No briefing has been published yet.</p>'
     )
+    content += render_trends(history)
+    if tiles[1:]:
+        earlier = "\n".join(tiles[1:])
+        content += (
+            f'<h2 class="part">Earlier briefings</h2><ul class="grid">{earlier}</ul>'
+        )
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>{BRAND}: daily briefings</title>
 <style>{STYLE}</style></head><body>
-<header><div class="wrap"><div class="brand"><span>&#9650;</span> {BRAND}</div>
+<header><div class="wrap hero"><div><div class="brand"><span>&#9650;</span> {BRAND}</div>
 <h1>What changed the world's risks today</h1>
-<p class="intro">One briefing per day, sorted into the five risk categories of the WEF Global Risks Report. Every story is confirmed by at least two independent sources.</p></div></header>
+<p class="intro">One briefing per day, sorted into the five risk categories of the WEF Global Risks Report. Every story is confirmed by at least two independent sources.</p></div>{render_top(history)}</div></header>
 <main>{content}</main>
 <footer><p>Produced automatically with AI from public news sources. This is an independent project and not affiliated with the World Economic Forum.</p></footer>
 </body></html>
@@ -113,7 +133,9 @@ def build_site(news_dir: Path = NEWS_DIR, site_dir: Path = SITE_DIR) -> int:
         (site_dir / f"{day.isoformat()}.html").write_text(
             render_page(ranking, day), encoding="utf-8"
         )
-    (site_dir / "index.html").write_text(render_index(days), encoding="utf-8")
+    (site_dir / "index.html").write_text(
+        render_index(days, load_standings(news_dir)), encoding="utf-8"
+    )
     return len(days)
 
 

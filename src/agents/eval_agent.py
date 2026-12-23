@@ -29,7 +29,8 @@ RUBRIC_PATH = ROOT / "data" / "scoring_rubric.json"
 PROMPT_PATH = ROOT / "prompts" / "news_score.txt"
 NEWS_DIR = ROOT / "dist" / "news"
 
-NEWSLETTER_SIZE = 10
+NEWSLETTER_SIZE = 25
+MIN_PER_CATEGORY = 3
 BATCH_SIZE = 10
 
 
@@ -68,11 +69,17 @@ def score_events(events: list[NewsEvent], rubric: dict) -> list[ModelScore]:
 
 
 def select(articles: list[RankedArticle], size: int = NEWSLETTER_SIZE) -> None:
-    """Mark the best story of every category, then fill up by score."""
-    best: dict[str, RankedArticle] = {}
+    """Mark the best stories of every category, then fill up by score."""
+    best: dict[str, list[RankedArticle]] = {}
     for article in articles:  # already sorted by score
-        best.setdefault(article.category, article)
-    chosen = list(best.values())[:size]
+        best.setdefault(article.category, []).append(article)
+    # First the best story of each category, then the second, then the third.
+    chosen = [
+        group[place]
+        for place in range(MIN_PER_CATEGORY)
+        for group in best.values()
+        if place < len(group)
+    ][:size]
     for article in articles:
         if len(chosen) < size and not any(article is c for c in chosen):
             chosen.append(article)

@@ -45,6 +45,11 @@ def article(publisher="BBC", text="", url=None, hours=1, title="Quake hits X"):
         ("https://notbbc.com/news/articles/abc", None),
         ("https://bbc.com.evil.example/news/articles/abc", None),
         ("https://www.ft.com/video/98455107", None),
+        ("https://fr.bbc.com/news/articles/abc123", None),
+        ("https://www.bbc.com/french/news/abc123", None),
+        ("https://www.bbc.com/news/release.es.html", None),
+        ("https://www.bbc.com/news/release.en.html", "BBC"),
+        ("https://www.bbc.com/news/uk/politics/story-1", "BBC"),
     ],
 )
 def test_only_articles_of_trusted_publishers(url, expected):
@@ -202,7 +207,8 @@ def test_second_source_confirms_event(monkeypatch, tmp_path):
     assert [s.source_name for s in report.events[0].sources] == ["AP", "BBC"]
     assert report.events[0].summary == "20 died in X. [1][2]"
     assert report.unconfirmed == []
-    assert len(tool.requests) == 3  # two category searches, one follow-up
+    # Two category searches, one follow-up, then the broad search as there is only one event.
+    assert [r.query for r in tool.requests][3:] == ["climate disaster news"]
     assert tool.requests[0].news and "apnews.com" in tool.requests[0].domains
 
 
@@ -214,6 +220,35 @@ def test_single_source_event_is_not_published(monkeypatch, tmp_path, published_a
     report, _ = run_pipeline(monkeypatch, tmp_path, [ap_result(published_at)], ids)
     assert report.events == []
     assert report.unconfirmed[0].reason == "Only one independent source"
+
+
+def test_broader_steps_and_search_limit(monkeypatch, tmp_path):
+    monkeypatch.setitem(SOURCES["ZDF"], "specialist", True)
+    _, tool = run_pipeline(monkeypatch, tmp_path, [], [])
+    follow_up, broad, specialist = tool.requests[2:]
+    assert (follow_up.query, broad.query) == ("Quake hits X", "climate disaster news")
+    assert "apnews.com" in broad.domains
+    assert (specialist.query, specialist.domains) == (broad.query, ("zdfheute.de",))
+    monkeypatch.setattr(news_agent, "MAX_SEARCHES", 2)
+    _, tool = run_pipeline(monkeypatch, tmp_path, [], [])
+    assert len(tool.requests) == 2
+
+
+def test_loaded_articles_are_compared_by_names():
+    event = article("BBC", "IMF approves loan for Ukraine", title="IMF approves loan for Ukraine")
+    german = article("ZDF", "", title="IMF gibt Kredit an Ukraine frei")
+    others = [article("AP", "", title="Storm in Texas"), article("BBC", "x", title=event.title)]
+    assert news_agent.related("IMF approves loan", [event], [event, german, *others]) == [german]
+
+
+def test_event_is_not_published_twice(monkeypatch):
+    first = article("BBC", "a", title="Quake in Peru kills 20 near Lima")
+    second = article("ZDF", "b", title="Peru: 20 Tote bei Beben nahe Lima")
+    other = article("AP", "c", title="Storm in Texas")
+    run = news_agent.Run(None, SOURCES, START, NOW, [first, second, other], 0, {first.url})
+    monkeypatch.setattr(news_agent, "_ask", lambda *a: news_agent.Matches(ids=[1]))
+    assert news_agent.already_published("Quake in Peru", [second], run)
+    assert not news_agent.already_published("Storm in Texas", [other], run)
 
 
 def test_tavily_news_mode(monkeypatch):
@@ -245,7 +280,8 @@ def test_excluded_publishers_are_not_configured():
     """See docs/source_policy.md: these reserve AI use or text mining."""
     domains = {d for c in json.loads(REAL_SOURCES.read_text()).values() for d in c["domains"]}
     excluded = {"bbc.com", "bbc.co.uk", "ft.com", "theguardian.com", "aljazeera.com", "dw.com",
-                "tagesschau.de", "france24.com", "apnews.com", "bloomberg.com", "npr.org"}  # fmt: skip
+                "tagesschau.de", "france24.com", "apnews.com", "bloomberg.com", "npr.org",
+                "cnbc.com", "techcrunch.com", "nikkei.com", "politico.eu", "politico.com", "sciencedaily.com"}  # fmt: skip
     assert not domains & excluded
 
 
