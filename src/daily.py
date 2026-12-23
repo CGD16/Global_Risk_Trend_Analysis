@@ -75,6 +75,10 @@ def main() -> None:
         if args.send_at:
             time.sleep(seconds_until(args.send_at, datetime.now()))
         config, recipients = mail
+        try:
+            recipients = load_recipients()  # members may have joined or left meanwhile
+        except ValueError as exc:
+            logger.warning("Using the earlier recipients: %s", exc)
         sent, failed = send_newsletter(
             ranking,
             today,

@@ -18,7 +18,7 @@ from src.schemas.research import (
 )
 from src.tools.search import SearchTool
 
-PROMPT_PATH = Path(__file__).resolve().parents[2] / "prompts" / "research_queries.txt"
+PROMPT_PATH = Path(__file__).resolve().parents[2] / "prompts" / "research_queries.md"
 RUN_DIR = Path(__file__).resolve().parents[2] / "dist" / "runs"
 REAL_TIME = strftime("%Y_%m_%d_%a_%H_%M_%S", gmtime())
 

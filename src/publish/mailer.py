@@ -1,5 +1,6 @@
 """Send the newsletter by SMTP, one separate message per recipient."""
 
+import fcntl
 import os
 import smtplib
 import ssl
@@ -110,6 +111,20 @@ def send_newsletter(
     log_path: Path,
 ) -> tuple[int, int]:
     """Send to everyone not yet in the log; return (sent, failed)."""
+    # The daily run and the welcome email must not send at the same time, or both could
+    # miss the other's log entry and deliver twice.
+    with log_path.with_name(".sending.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _send(ranking, day, recipients, config, log_path)
+
+
+def _send(
+    ranking: Ranking,
+    day: date,
+    recipients: list[tuple[str, str]],
+    config: MailConfig,
+    log_path: Path,
+) -> tuple[int, int]:
     done = (
         set(log_path.read_text(encoding="utf-8").splitlines())
         if log_path.exists()

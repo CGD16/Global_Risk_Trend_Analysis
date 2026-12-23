@@ -297,7 +297,7 @@ def _ask[T: BaseModel](
     prompt: str, payload: dict, schema: type[T], max_tokens: int
 ) -> T:
     content, _ = complete(
-        (PROMPT_DIR / f"{prompt}.txt").read_text(encoding="utf-8").strip(),
+        (PROMPT_DIR / f"{prompt}.md").read_text(encoding="utf-8").strip(),
         json.dumps(payload, ensure_ascii=False),
         max_tokens=max_tokens,
         schema=schema,

@@ -1,9 +1,10 @@
+import time
 from datetime import UTC, date, datetime
 
 import pytest
 
 from src import daily
-from src.publish import mailer, site
+from src.publish import mailer, site, welcome
 from src.publish.render import (
     ACCENT,
     CATEGORY_COLORS,
@@ -173,6 +174,33 @@ def test_separate_messages_and_no_second_delivery(monkeypatch, tmp_path):
     )
     assert "Hey Anna," in first.get_body(("html",)).get_content()
     assert "First fact. [1][2]" in first.get_body(("plain",)).get_content()
+
+
+def test_new_members_get_the_latest_issue_once(monkeypatch, tmp_path):
+    server = FakeServer()
+    monkeypatch.setattr(mailer, "_connect", lambda config: server)
+    monkeypatch.setattr(welcome.MailConfig, "from_environment", lambda: CONFIG)
+    people = [("", "old@example.org"), ("Anna", "Anna@example.org")]
+    monkeypatch.setattr(welcome, "load_recipients", lambda: people)
+    assert welcome.welcome(tmp_path) == (0, 0)  # no issue yet
+    for day, title in (("2026-12-22", "Older"), ("2026-12-23", "Newest")):
+        (tmp_path / f"{day}_ranking.json").write_text(ranking(story(title)).model_dump_json())
+    (tmp_path / "2026-12-20_sent.log").write_text("OLD@example.org\n")
+    assert welcome.welcome(tmp_path) == (1, 0)
+    assert "Anna@example.org" in server.messages[0]["To"]
+    assert server.messages[0]["Subject"].startswith("Newest")
+    assert welcome.welcome(tmp_path) == (0, 0)
+    # The daily run of the same issue does not send it again.
+    args = (ranking(story("Newest")), DAY, people[1:], CONFIG)
+    assert mailer.send_newsletter(*args, tmp_path / "2026-12-23_sent.log") == (0, 0)
+
+
+def test_half_typed_addresses_are_not_used(tmp_path):
+    path = tmp_path / "recipients.txt"
+    path.write_text("anna@exam")
+    start = time.monotonic()
+    welcome.wait_until_saved(path, 0.3)
+    assert time.monotonic() - start >= 0.2
 
 
 def test_missing_settings_are_named_without_values(monkeypatch):

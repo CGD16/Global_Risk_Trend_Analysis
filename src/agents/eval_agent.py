@@ -26,7 +26,7 @@ from src.schemas.ranking import (
 
 ROOT = Path(__file__).resolve().parents[2]
 RUBRIC_PATH = ROOT / "data" / "scoring_rubric.json"
-PROMPT_PATH = ROOT / "prompts" / "news_score.txt"
+PROMPT_PATH = ROOT / "prompts" / "news_score.md"
 NEWS_DIR = ROOT / "dist" / "news"
 
 NEWSLETTER_SIZE = 25

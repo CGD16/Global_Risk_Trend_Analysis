@@ -15,7 +15,7 @@ from src.schemas.taxonomy import CategoryExtraction, Subcategory, Taxonomy
 from src.tools import report_source
 
 ROOT = Path(__file__).resolve().parents[2]
-PROMPT_PATH = ROOT / "prompts" / "taxonomy.txt"
+PROMPT_PATH = ROOT / "prompts" / "taxonomy.md"
 TAXONOMY_PATH = ROOT / "data" / "taxonomy_2026.json"
 REPORT_YEAR = 2026
 EXPECTED_RISKS = 33  # stated in Appendix A of the report

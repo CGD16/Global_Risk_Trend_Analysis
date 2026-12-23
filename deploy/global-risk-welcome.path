@@ -1,0 +1,8 @@
+[Unit]
+Description=Notice new members in recipients.txt
+
+[Path]
+PathChanged=__PROJECT__/recipients.txt
+
+[Install]
+WantedBy=default.target

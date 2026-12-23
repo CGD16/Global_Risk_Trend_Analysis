@@ -185,23 +185,28 @@ categories.
 Everyone gets a separate email and cannot see the other addresses. Nobody receives the issue
 of a day twice.
 
-To send it daily at 5:00, install the systemd timer. The run starts at 4:30 and waits until
+New members do not have to wait until 5:00: about a minute after `recipients.txt` was saved,
+everyone who never received an issue gets the latest one. The delay prevents emails to
+half-typed addresses. To do it by hand: `uv run --env-file .env python -m src.publish.welcome`.
+
+To send it daily at 5:00 and to welcome new members, install the systemd units. The run starts at 4:30 and waits until
 5:00 before sending. If the computer is off, the run is made up after the next start.
 
 ```bash
 mkdir -p ~/.config/systemd/user
-for f in service timer; do
-  sed "s|__PROJECT__|$PWD|; s|__UV__|$(command -v uv)|" deploy/global-risk-daily.$f \
-    > ~/.config/systemd/user/global-risk-daily.$f
+for f in daily.service daily.timer welcome.service welcome.path; do
+  sed "s|__PROJECT__|$PWD|; s|__UV__|$(command -v uv)|" deploy/global-risk-$f \
+    > ~/.config/systemd/user/global-risk-$f
 done
 systemctl --user daemon-reload
-systemctl --user enable --now global-risk-daily.timer
+systemctl --user enable --now global-risk-daily.timer global-risk-welcome.path
 loginctl enable-linger "$USER"      # also run while you are not logged in
 ```
 
 ```bash
 systemctl --user list-timers global-risk-daily.timer     # next run
 journalctl --user -u global-risk-daily.service           # log
+journalctl --user -u global-risk-welcome.service         # log of the welcome emails
 systemctl --user disable --now global-risk-daily.timer   # switch off
 ```
 
@@ -228,7 +233,7 @@ Files you can edit:
 | `data/news_sources.json` | Permitted publishers with domains and RSS feeds |
 | `data/scoring_rubric.json` | Explanation of the scoring criteria; the maximum points are also fixed in the code |
 | `data/taxonomy_2026.json` | Risks and search keywords |
-| `prompts/*.txt` | Instructions for the model |
+| `prompts/*.md` | Instructions for the model |
 
 Before adding a source, check its `robots.txt` and terms of use as described in
 [docs/source_policy.md](docs/source_policy.md). Sources that reserve AI use or text mining,
@@ -271,7 +276,7 @@ src/
 data/                    # Taxonomy, news sources, scoring rubric
 prompts/                 # Instructions for the model
 docs/                    # Editorial principles and source policy
-deploy/                  # systemd service and timer
+deploy/                  # systemd units: daily run, welcome email
 tests/                   # Tests with simulated model, search and mail server
 dist/                    # Generated files, ignored by Git
 ├── news/                # Collected news, rankings, delivery log

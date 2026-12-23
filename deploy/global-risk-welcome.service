@@ -1,0 +1,8 @@
+[Unit]
+Description=Global Risk Trends: send the latest issue to new members
+
+[Service]
+Type=oneshot
+WorkingDirectory=__PROJECT__
+ExecStart=__UV__ run --env-file .env python -m src.publish.welcome --settle 60
+TimeoutStartSec=30min
