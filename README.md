@@ -193,6 +193,7 @@ Environment variables in `.env`:
 | `LLM_BACKEND_ollama`, `LLM_BASE_URL_ollama`, `LLM_MODEL_4090` | Ollama; used first if set |
 | `LLM_BACKEND_docker`, `LLM_BASE_URL_docker`, `LLM_MODEL_3060` | Docker Model Runner |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Required for sending; the default port is 465 |
+| `SMTP_FROM` | Sender address, if it differs from the SMTP login (for example with Brevo) |
 | `SITE_URL` | Optional public address of the website, adds a "View in browser" link to the email |
 
 `OPENAI_API_KEY` and `NEWS_API_KEY` in `.env_example` are not used at present.

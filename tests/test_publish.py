@@ -4,7 +4,13 @@ import pytest
 
 from src import daily
 from src.publish import mailer, site
-from src.publish.render import render_page, render_text, split_summary
+from src.publish.render import (
+    ACCENT,
+    CATEGORY_COLORS,
+    render_page,
+    render_text,
+    split_summary,
+)
 from src.schemas.news import Source
 from src.schemas.ranking import RankedArticle, Ranking, ScoreBreakdown
 
@@ -56,6 +62,16 @@ def test_seven_boxes_in_the_agreed_order():
     assert page.count("No story in this category was confirmed") == 3
 
 
+def test_each_category_has_its_own_colour():
+    top, debt = story("Top story"), story("Debt story", "Economic")
+    page = render_page(ranking(top, debt), DAY)
+    index = site.render_index([(DAY, ranking(top, debt))])
+    assert len(set(CATEGORY_COLORS.values())) == 5
+    assert all(f"border-top:6px solid {c}" in page for c in CATEGORY_COLORS.values())
+    assert f'background:{CATEGORY_COLORS["Economic"]}"></i>Economic' in index
+    assert "</i>Societal" not in index
+
+
 def test_every_sentence_links_to_its_sources():
     assert split_summary("A fact. [1][2] Another one. [2]") == [
         ("A fact.", [1, 2]),
@@ -63,7 +79,7 @@ def test_every_sentence_links_to_its_sources():
     ]
     page = render_page(ranking(story("Top story")), DAY)
     assert (
-        'href="https://b.example/2" style="color:#d9400b;text-decoration:none;">[2]</a>'
+        f'href="https://b.example/2" style="color:{ACCENT};text-decoration:none;">[2]</a>'
         in page
     )
 
@@ -151,6 +167,22 @@ def test_missing_settings_are_named_without_values(monkeypatch):
     with pytest.raises(mailer.MailConfigError) as error:
         mailer.MailConfig.from_environment()
     assert "SMTP_USER" in str(error.value) and "top-secret" not in str(error.value)
+
+
+def test_sender_can_differ_from_the_login(monkeypatch):
+    for name, value in {
+        "SMTP_HOST": "smtp.example.org",
+        "SMTP_USER": "login@relay.example",
+        "SMTP_PASSWORD": "top-secret",
+        "SMTP_FROM": "news@example.org",
+    }.items():
+        monkeypatch.setenv(name, value)
+    config = mailer.MailConfig.from_environment()
+    args = (ranking(story("Top story")), DAY, "Anna", "anna@example.org")
+    message = mailer.build_message(*args, config)
+    assert "news@example.org" in message["From"]
+    assert "login@relay.example" not in message.as_string()
+    assert "me@example.org" in mailer.build_message(*args, CONFIG)["From"]
 
 
 def test_waiting_time():

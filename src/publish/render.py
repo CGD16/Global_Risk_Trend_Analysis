@@ -11,8 +11,17 @@ from html import escape
 from src.schemas.ranking import RankedArticle, Ranking
 
 BRAND = "Global Risk Trends"
-CATEGORIES = ("Economic", "Environmental", "Geopolitical", "Societal", "Technological")
-ACCENT = "#d9400b"
+# Category colours as printed in the WEF Global Risks Report 2026. They are used for areas
+# only: orange text on white would be too hard to read.
+CATEGORY_COLORS = {
+    "Economic": "#0a81c4",
+    "Environmental": "#008550",
+    "Geopolitical": "#e87e23",
+    "Societal": "#e63229",
+    "Technological": "#922372",
+}
+CATEGORIES = tuple(CATEGORY_COLORS)
+ACCENT = "#005eb8"
 FONT = "font-family:Helvetica,Arial,sans-serif;"
 TEXT = f"{FONT}font-size:17px;line-height:1.55;color:#111111;"
 MUTED = f"{FONT}font-size:14px;line-height:1.5;color:#5f5f5f;"
@@ -62,11 +71,11 @@ def _sentence(text: str, numbers: list[int], article: RankedArticle) -> str:
     return f'{escape(text)}&nbsp;<span style="font-size:13px;">{marks}</span>'
 
 
-def _box(title: str, content: str, anchor: str) -> str:
+def _box(title: str, content: str, anchor: str, color: str = ACCENT) -> str:
     return f"""
 <table role="presentation" id="{anchor}" width="100%" cellpadding="0" cellspacing="0"
- style="border:1px solid #111111;background:#ffffff;margin:0 0 36px;"><tr><td class="box" style="padding:22px 24px;">
-<h2 style="{FONT}font-size:20px;line-height:1.3;color:#111111;margin:0;padding:0 0 12px;border-bottom:1px solid #111111;">{escape(title)}</h2>
+ style="border:1px solid #c9ced6;border-top:6px solid {color};background:#ffffff;margin:0 0 36px;"><tr><td class="box" style="padding:22px 24px;">
+<h2 style="{FONT}font-size:20px;line-height:1.3;color:#111111;margin:0;padding:0 0 12px;border-bottom:1px solid #c9ced6;">{escape(title)}</h2>
 {content}
 </td></tr></table>"""
 
@@ -100,12 +109,12 @@ def _score_bars(article: RankedArticle) -> str:
         width = max(1, round(100 * points / maximum))
         rows += f"""<tr>
 <td width="130" style="{MUTED}padding:5px 0;">{label}</td>
-<td style="padding:5px 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e3e1d8;"><tr><td style="padding:0;">
+<td style="padding:5px 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#d9dee6;"><tr><td style="padding:0;">
 <table role="presentation" width="{width}%" cellpadding="0" cellspacing="0" style="background:{ACCENT};"><tr><td height="12" style="font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr></table></td>
 <td width="50" align="right" style="{MUTED}color:#111111;padding:5px 0;white-space:nowrap;">{points}/{maximum}</td></tr>"""
     return (
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-        f'style="background:#f4f3ee;margin:14px 0 18px;"><tr><td style="padding:14px 18px;">'
+        f'style="background:#f3f5f8;margin:14px 0 18px;"><tr><td style="padding:14px 18px;">'
         f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">{rows}</table>'
         "</td></tr></table>"
     )
@@ -174,7 +183,7 @@ def _body(ranking: Ranking, day: date, name: str) -> str:
                 else "No story in this category was confirmed by two independent sources today."
             )
             content = f'<p style="{TEXT}margin:16px 0 0;">{reason}</p>'
-        boxes += _box(category, content, category.lower())
+        boxes += _box(category, content, category.lower(), CATEGORY_COLORS[category])
     return boxes
 
 
