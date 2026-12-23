@@ -9,9 +9,14 @@ from pathlib import Path
 
 from src.publish.render import (
     ACCENT,
+    BACKGROUND,
     BRAND,
     CATEGORIES,
     CATEGORY_COLORS,
+    FONT_STACK,
+    HEADER,
+    INK,
+    SURFACE,
     long_date,
     render_page,
     selected,
@@ -24,24 +29,26 @@ SITE_DIR = ROOT / "dist" / "site"
 
 STYLE = f"""
 *{{box-sizing:border-box}}
-body{{margin:0;background:#fff;color:#111;font:17px/1.55 Helvetica,Arial,sans-serif}}
-main,header,footer{{max-width:1120px;margin:0 auto;padding:0 20px}}
-header{{padding-top:28px}}
-.brand{{font-size:20px;font-weight:bold}} .brand span{{color:{ACCENT}}}
-h1{{font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-.02em;max-width:19ch;margin:44px 0 12px;text-wrap:balance}}
-.intro{{max-width:60ch;color:#444;margin:0 0 40px}}
-.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px;list-style:none;margin:0;padding:0}}
-.tile{{display:flex;flex-direction:column;height:100%;border:1px solid #c9ced6;border-top:6px solid {ACCENT};padding:20px 22px;color:inherit;text-decoration:none}}
-.tile:hover{{border-color:{ACCENT};box-shadow:inset 0 0 0 1px {ACCENT}}}
+body{{margin:0;background:{BACKGROUND};color:{INK};font:17px/1.6 {FONT_STACK}}}
+main,footer,.wrap{{max-width:1120px;margin:0 auto;padding:0 20px}}
+header{{background:{HEADER};color:#fff;padding:22px 0 104px}}
+.brand{{font-size:19px;font-weight:bold}} .brand span{{color:#62b0ff}}
+h1{{font-size:clamp(32px,5.2vw,52px);line-height:1.08;letter-spacing:-.025em;max-width:19ch;margin:48px 0 14px;text-wrap:balance}}
+.intro{{max-width:60ch;color:#c9d8ec;margin:0}}
+main{{margin-top:-64px}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px;list-style:none;margin:0;padding:0}}
+.tile{{display:flex;flex-direction:column;height:100%;background:{SURFACE};border:2px solid {ACCENT};border-radius:16px;padding:24px 26px;color:inherit;text-decoration:none}}
+.tile:hover h2{{color:{ACCENT}}}
 .tile:focus-visible{{outline:3px solid {ACCENT};outline-offset:3px}}
-.tile time{{font-size:15px;padding-bottom:10px;border-bottom:1px solid #c9ced6}}
-.tile h2{{font-size:20px;line-height:1.3;margin:14px 0 10px}}
-.tile ul{{list-style:none;margin:0 0 18px;padding:0;font-size:15px;line-height:1.45;color:#444}}
-.tile li{{padding:7px 0;border-top:1px solid #ddd}}
-.meta{{margin-top:auto;font-size:14px;color:#5f5f5f}} .meta b{{color:{ACCENT}}}
-.cat{{display:inline-block;margin:6px 14px 0 0;white-space:nowrap}} .cat i{{display:inline-block;width:11px;height:11px;margin-right:6px}}
-@media(min-width:760px){{.latest{{grid-column:1/-1}} .latest h2{{font-size:28px;max-width:48ch}}}}
-footer{{color:#5f5f5f;font-size:14px;padding-top:44px;padding-bottom:44px}} footer p{{max-width:75ch}}
+.tile time{{font-size:14px;color:#566172}}
+.tile h2{{font-size:22px;line-height:1.25;letter-spacing:-.01em;margin:8px 0 14px;text-wrap:balance}}
+.tile ul{{list-style:none;margin:0 0 18px;padding:0;font-size:16px;line-height:1.45;color:#3c4858}}
+.tile li{{position:relative;padding:9px 0 9px 23px;border-top:1px solid #e1e7ef}}
+.tile li i{{position:absolute;left:0;top:15px;width:11px;height:11px;border-radius:50%}}
+.meta{{margin-top:auto;font-size:14px;color:#566172}} .meta b{{color:{ACCENT}}}
+.cat{{display:inline-block;margin:6px 14px 0 0;white-space:nowrap}} .cat i{{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}}
+@media(min-width:760px){{.latest{{grid-column:1/-1}} .latest .tile{{padding:32px 36px}} .latest h2{{font-size:32px;max-width:32ch}}}}
+footer{{color:#566172;font-size:14px;padding-top:40px;padding-bottom:44px}} footer p{{max-width:75ch}}
 """
 
 
@@ -58,14 +65,18 @@ def load_rankings(folder: Path) -> list[tuple[date, Ranking]]:
 def _tile(day: date, ranking: Ranking, latest: bool) -> str:
     articles = selected(ranking)
     top, others = articles[0], articles[1:4]
-    more = "".join(f"<li>{escape(a.headline)}</li>" for a in others)
+    more = "".join(
+        f'<li><i style="background:{CATEGORY_COLORS[a.category]}" role="img"'
+        f' aria-label="{a.category}:"></i>{escape(a.headline)}</li>'
+        for a in others
+    )
     covered = [c for c in CATEGORIES if any(a.category == c for a in articles)]
     legend = "".join(
         f'<span class="cat"><i style="background:{CATEGORY_COLORS[c]}"></i>{c}</span>'
         for c in covered
     )
     stories = "1 story" if len(articles) == 1 else f"{len(articles)} stories"
-    return f"""<li{' class="latest"' if latest else ""}><a class="tile" href="{day.isoformat()}.html">
+    return f"""<li{' class="latest"' if latest else ""}><a class="tile" style="border-color:{CATEGORY_COLORS[top.category]}" href="{day.isoformat()}.html">
 <time datetime="{day.isoformat()}">{long_date(day)}</time>
 <h2>{escape(top.headline)}</h2>
 <ul>{more}</ul>
@@ -78,7 +89,7 @@ def render_index(days: list[tuple[date, Ranking]]) -> str:
     content = (
         f'<ul class="grid">{tiles}</ul>'
         if days
-        else "<p>No briefing has been published yet.</p>"
+        else '<p class="tile">No briefing has been published yet.</p>'
     )
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
@@ -86,9 +97,9 @@ def render_index(days: list[tuple[date, Ranking]]) -> str:
 <meta name="robots" content="noindex">
 <title>{BRAND}: daily briefings</title>
 <style>{STYLE}</style></head><body>
-<header><div class="brand"><span>&#9650;</span> {BRAND}</div>
+<header><div class="wrap"><div class="brand"><span>&#9650;</span> {BRAND}</div>
 <h1>What changed the world's risks today</h1>
-<p class="intro">One briefing per day, sorted into the five risk categories of the WEF Global Risks Report. Every story is confirmed by at least two independent sources.</p></header>
+<p class="intro">One briefing per day, sorted into the five risk categories of the WEF Global Risks Report. Every story is confirmed by at least two independent sources.</p></div></header>
 <main>{content}</main>
 <footer><p>Produced automatically with AI from public news sources. This is an independent project and not affiliated with the World Economic Forum.</p></footer>
 </body></html>
