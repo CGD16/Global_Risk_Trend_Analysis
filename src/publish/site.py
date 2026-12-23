@@ -1,0 +1,104 @@
+"""Build the static website: one tile per day, newest first, and one page per day.
+
+Run with: uv run python -m src.publish.site
+"""
+
+from datetime import date
+from html import escape
+from pathlib import Path
+
+from src.publish.render import (
+    ACCENT,
+    BRAND,
+    CATEGORIES,
+    long_date,
+    render_page,
+    selected,
+)
+from src.schemas.ranking import Ranking
+
+ROOT = Path(__file__).resolve().parents[2]
+NEWS_DIR = ROOT / "dist" / "news"
+SITE_DIR = ROOT / "dist" / "site"
+
+STYLE = f"""
+*{{box-sizing:border-box}}
+body{{margin:0;background:#fff;color:#111;font:17px/1.55 Helvetica,Arial,sans-serif}}
+main,header,footer{{max-width:1120px;margin:0 auto;padding:0 20px}}
+header{{padding-top:28px}}
+.brand{{font-size:20px;font-weight:bold}} .brand span{{color:{ACCENT}}}
+h1{{font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-.02em;max-width:19ch;margin:44px 0 12px;text-wrap:balance}}
+.intro{{max-width:60ch;color:#444;margin:0 0 40px}}
+.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px;list-style:none;margin:0;padding:0}}
+.tile{{display:flex;flex-direction:column;height:100%;border:1px solid #111;padding:20px 22px;color:inherit;text-decoration:none}}
+.tile:hover{{border-color:{ACCENT};box-shadow:inset 0 0 0 1px {ACCENT}}}
+.tile:focus-visible{{outline:3px solid {ACCENT};outline-offset:3px}}
+.tile time{{font-size:15px;padding-bottom:10px;border-bottom:1px solid #111}}
+.tile h2{{font-size:20px;line-height:1.3;margin:14px 0 10px}}
+.tile ul{{list-style:none;margin:0 0 18px;padding:0;font-size:15px;line-height:1.45;color:#444}}
+.tile li{{padding:7px 0;border-top:1px solid #ddd}}
+.meta{{margin-top:auto;font-size:14px;color:#5f5f5f}} .meta b{{color:{ACCENT}}}
+@media(min-width:760px){{.latest{{grid-column:1/-1}} .latest h2{{font-size:28px;max-width:48ch}}}}
+footer{{color:#5f5f5f;font-size:14px;padding-top:44px;padding-bottom:44px}} footer p{{max-width:75ch}}
+"""
+
+
+def load_rankings(folder: Path) -> list[tuple[date, Ranking]]:
+    """Return all days that have at least one selected story, newest first."""
+    days = []
+    for path in folder.glob("????-??-??_ranking.json"):
+        ranking = Ranking.model_validate_json(path.read_text(encoding="utf-8"))
+        if selected(ranking):
+            days.append((date.fromisoformat(path.name[:10]), ranking))
+    return sorted(days, key=lambda item: item[0], reverse=True)
+
+
+def _tile(day: date, ranking: Ranking, latest: bool) -> str:
+    articles = selected(ranking)
+    top, others = articles[0], articles[1:4]
+    more = "".join(f"<li>{escape(a.headline)}</li>" for a in others)
+    covered = [c for c in CATEGORIES if any(a.category == c for a in articles)]
+    stories = "1 story" if len(articles) == 1 else f"{len(articles)} stories"
+    return f"""<li{' class="latest"' if latest else ""}><a class="tile" href="{day.isoformat()}.html">
+<time datetime="{day.isoformat()}">{long_date(day)}</time>
+<h2>{escape(top.headline)}</h2>
+<ul>{more}</ul>
+<div class="meta"><b>&#9650; {top.total_score}/100</b> top risk score &middot; {stories} &middot; {", ".join(covered)}</div>
+</a></li>"""
+
+
+def render_index(days: list[tuple[date, Ranking]]) -> str:
+    tiles = "\n".join(_tile(day, r, latest=i == 0) for i, (day, r) in enumerate(days))
+    content = (
+        f'<ul class="grid">{tiles}</ul>'
+        if days
+        else "<p>No briefing has been published yet.</p>"
+    )
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{BRAND}: daily briefings</title>
+<style>{STYLE}</style></head><body>
+<header><div class="brand"><span>&#9650;</span> {BRAND}</div>
+<h1>What changed the world's risks today</h1>
+<p class="intro">One briefing per day, sorted into the five risk categories of the WEF Global Risks Report. Every story is confirmed by at least two independent sources.</p></header>
+<main>{content}</main>
+<footer><p>Produced automatically with AI from public news sources. This is an independent project and not affiliated with the World Economic Forum.</p></footer>
+</body></html>
+"""
+
+
+def build_site(news_dir: Path = NEWS_DIR, site_dir: Path = SITE_DIR) -> int:
+    days = load_rankings(news_dir)
+    site_dir.mkdir(parents=True, exist_ok=True)
+    for day, ranking in days:
+        (site_dir / f"{day.isoformat()}.html").write_text(
+            render_page(ranking, day), encoding="utf-8"
+        )
+    (site_dir / "index.html").write_text(render_index(days), encoding="utf-8")
+    return len(days)
+
+
+if __name__ == "__main__":
+    print(f"{build_site()} briefings published to {SITE_DIR / 'index.html'}")

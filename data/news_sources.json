@@ -1,0 +1,21 @@
+{
+  "ZDF": {"domains": ["zdfheute.de"], "feeds": ["https://www.zdfheute.de/rss/zdf/nachrichten"]},
+  "Deutschlandfunk": {"domains": ["deutschlandfunk.de"], "feeds": ["https://www.deutschlandfunk.de/nachrichten-100.rss"]},
+  "The Independent": {
+    "domains": ["independent.co.uk"],
+    "feeds": [
+      "https://www.independent.co.uk/news/world/rss",
+      "https://www.independent.co.uk/news/business/rss",
+      "https://www.independent.co.uk/tech/rss"
+    ]
+  },
+  "RFE/RL": {"domains": ["rferl.org"], "feeds": ["https://www.rferl.org/api/epiqq"]},
+  "Kyiv Independent": {"domains": ["kyivindependent.com"], "feeds": ["https://kyivindependent.com/news-archive/rss/"]},
+  "Africanews": {"domains": ["africanews.com"], "feeds": ["https://www.africanews.com/feed/rss"]},
+  "UN News": {"domains": ["news.un.org"], "feeds": ["https://news.un.org/feed/subscribe/en/news/all/rss.xml"]},
+  "Global Voices": {"domains": ["globalvoices.org"], "feeds": ["https://globalvoices.org/feed/"]},
+  "Mongabay": {"domains": ["news.mongabay.com"], "feeds": ["https://news.mongabay.com/feed/"]},
+  "CISA": {"domains": ["cisa.gov"], "feeds": ["https://www.cisa.gov/cybersecurity-advisories/all.xml"]},
+  "Federal Reserve": {"domains": ["federalreserve.gov"], "feeds": ["https://www.federalreserve.gov/feeds/press_all.xml"]},
+  "ECB": {"domains": ["ecb.europa.eu"], "feeds": ["https://www.ecb.europa.eu/rss/press.html"]}
+}

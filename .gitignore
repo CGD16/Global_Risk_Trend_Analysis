@@ -1,19 +1,29 @@
-# Local environment variables
+# Secrets and local settings (only the example file is shared)
 .env
 .env.*
-!.env.example
-__pycache__/
-*.pyc
-.pytest_cache/
-.ruff_cache/
-.venv/
-.vscode/
-
-# Generated reports and newsletters (keep the directory placeholder)
-/dist/*
-!/dist/.gitkeep
-
-# Private environment variants
 .env_*
 !.env_example
 env_2
+
+# Newsletter recipients (personal data)
+recipients*.txt
+!recipients.example.txt
+
+# Generated files: news, website, delivery log, cached report, debug output
+/dist/*
+!/dist/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Editors and tools
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# Logs
+*.log

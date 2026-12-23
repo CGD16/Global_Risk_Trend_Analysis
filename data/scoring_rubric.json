@@ -1,0 +1,18 @@
+{
+  "systemic_impact": {
+    "max": 35,
+    "description": "How strongly does the event change the global risk situation? 0-8: local effect. 9-17: one country or industry. 18-26: a whole region, several countries or an important global market. 27-35: worldwide effects or a systemically important actor, supply chain or ecosystem."
+  },
+  "novelty_escalation": {
+    "max": 25,
+    "description": "How new is it compared with the known situation? 0-6: routine or continuation. 7-12: new detail of a known development. 13-18: clear escalation, de-escalation or change of course. 19-25: unexpected event or turning point."
+  },
+  "urgency": {
+    "max": 20,
+    "description": "How soon do the effects occur? 0-5: long-term trend over years. 6-10: within months. 11-15: within days or weeks. 16-20: immediate effects, happening now."
+  },
+  "source_reliability": {
+    "max": 20,
+    "description": "Calculated by code, not by the model: 12 points for two independent sources, 16 for three or more, plus up to 4 points for the share of statements confirmed by at least two sources."
+  }
+}
