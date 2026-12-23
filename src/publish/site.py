@@ -11,6 +11,7 @@ from src.publish.render import (
     ACCENT,
     BRAND,
     CATEGORIES,
+    CATEGORY_COLORS,
     long_date,
     render_page,
     selected,
@@ -30,14 +31,15 @@ header{{padding-top:28px}}
 h1{{font-size:clamp(30px,5vw,46px);line-height:1.12;letter-spacing:-.02em;max-width:19ch;margin:44px 0 12px;text-wrap:balance}}
 .intro{{max-width:60ch;color:#444;margin:0 0 40px}}
 .grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:24px;list-style:none;margin:0;padding:0}}
-.tile{{display:flex;flex-direction:column;height:100%;border:1px solid #111;padding:20px 22px;color:inherit;text-decoration:none}}
+.tile{{display:flex;flex-direction:column;height:100%;border:1px solid #c9ced6;border-top:6px solid {ACCENT};padding:20px 22px;color:inherit;text-decoration:none}}
 .tile:hover{{border-color:{ACCENT};box-shadow:inset 0 0 0 1px {ACCENT}}}
 .tile:focus-visible{{outline:3px solid {ACCENT};outline-offset:3px}}
-.tile time{{font-size:15px;padding-bottom:10px;border-bottom:1px solid #111}}
+.tile time{{font-size:15px;padding-bottom:10px;border-bottom:1px solid #c9ced6}}
 .tile h2{{font-size:20px;line-height:1.3;margin:14px 0 10px}}
 .tile ul{{list-style:none;margin:0 0 18px;padding:0;font-size:15px;line-height:1.45;color:#444}}
 .tile li{{padding:7px 0;border-top:1px solid #ddd}}
 .meta{{margin-top:auto;font-size:14px;color:#5f5f5f}} .meta b{{color:{ACCENT}}}
+.cat{{display:inline-block;margin:6px 14px 0 0;white-space:nowrap}} .cat i{{display:inline-block;width:11px;height:11px;margin-right:6px}}
 @media(min-width:760px){{.latest{{grid-column:1/-1}} .latest h2{{font-size:28px;max-width:48ch}}}}
 footer{{color:#5f5f5f;font-size:14px;padding-top:44px;padding-bottom:44px}} footer p{{max-width:75ch}}
 """
@@ -58,12 +60,16 @@ def _tile(day: date, ranking: Ranking, latest: bool) -> str:
     top, others = articles[0], articles[1:4]
     more = "".join(f"<li>{escape(a.headline)}</li>" for a in others)
     covered = [c for c in CATEGORIES if any(a.category == c for a in articles)]
+    legend = "".join(
+        f'<span class="cat"><i style="background:{CATEGORY_COLORS[c]}"></i>{c}</span>'
+        for c in covered
+    )
     stories = "1 story" if len(articles) == 1 else f"{len(articles)} stories"
     return f"""<li{' class="latest"' if latest else ""}><a class="tile" href="{day.isoformat()}.html">
 <time datetime="{day.isoformat()}">{long_date(day)}</time>
 <h2>{escape(top.headline)}</h2>
 <ul>{more}</ul>
-<div class="meta"><b>&#9650; {top.total_score}/100</b> top risk score &middot; {stories} &middot; {", ".join(covered)}</div>
+<div class="meta"><b>&#9650; {top.total_score}/100</b> top risk score &middot; {stories}<br>{legend}</div>
 </a></li>"""
 
 

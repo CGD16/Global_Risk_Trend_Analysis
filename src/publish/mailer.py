@@ -27,6 +27,11 @@ class MailConfig:
     user: str
     password: str
     site_url: str = ""
+    sender: str = ""  # only needed if the login is not the sender address
+
+    @property
+    def from_address(self) -> str:
+        return self.sender or self.user
 
     @classmethod
     def from_environment(cls) -> "MailConfig":
@@ -47,6 +52,7 @@ class MailConfig:
             values["SMTP_USER"],
             values["SMTP_PASSWORD"],
             os.getenv("SITE_URL", "").strip(),
+            os.getenv("SMTP_FROM", "").strip(),
         )
 
 
@@ -75,10 +81,10 @@ def build_message(
 ) -> EmailMessage:
     message = EmailMessage()
     message["Subject"] = f"{selected(ranking)[0].headline} | {BRAND}"
-    message["From"] = formataddr((BRAND, config.user))
+    message["From"] = formataddr((BRAND, config.from_address))
     message["To"] = formataddr((name, address))
-    message["Message-ID"] = make_msgid(domain=config.user.split("@")[-1])
-    message["List-Unsubscribe"] = f"<mailto:{config.user}?subject=unsubscribe>"
+    message["Message-ID"] = make_msgid(domain=config.from_address.split("@")[-1])
+    message["List-Unsubscribe"] = f"<mailto:{config.from_address}?subject=unsubscribe>"
     message.set_content(render_text(ranking, day, name))
     message.add_alternative(
         render_page(ranking, day, name, email=True, site_url=config.site_url),
