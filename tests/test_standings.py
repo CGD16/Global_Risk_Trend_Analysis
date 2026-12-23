@@ -90,7 +90,7 @@ def test_start_page_combines_table_briefings_and_charts():
         'class="top"',
         'class="latest"',
         'id="trends"',
-        "Earlier briefings",
+        'id="earlier"',
         "2026-12-22.html",
     ]
     positions = [page.index(p) for p in parts]

@@ -16,11 +16,11 @@ from src.agents.taxonomy_agent import load_taxonomy
 from src.publish.render import (
     ACCENT,
     CATEGORY_COLORS,
-    FONT_STACK,
     INK,
     SURFACE,
     long_date,
 )
+from src.publish.theme import FONT_STACK
 from src.schemas.news import NewsReport
 from src.schemas.ranking import Ranking
 
@@ -51,7 +51,6 @@ TABLE_STYLE = """
 
 
 TREND_STYLE = f"""{TABLE_STYLE}
-#trends{{scroll-margin-top:20px}}
 .vs-row{{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}}
 .lead{{max-width:65ch;margin:0 0 20px}} .date{{margin:0 0 6px;font-size:14px;color:#566172}}
 .card{{background:{SURFACE};border:2px solid {ACCENT};border-radius:16px;padding:22px 26px;margin:0 0 24px}}
@@ -65,7 +64,7 @@ fieldset input:focus-visible+span{{outline:3px solid {ACCENT};outline-offset:2px
 select{{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid #c3ccd8;background:{SURFACE};color:{INK}}}
 #legend{{font-size:14px;margin:0 0 10px}} #legend span{{display:inline-block;margin-right:16px}} #legend svg{{vertical-align:-3px;margin-right:4px}}
 #chart svg{{display:block;font-family:{FONT_STACK}}} #chart .series{{transition:opacity .15s}} #chart .cell:hover{{stroke:{INK};stroke-width:1.5}}
-#tip{{position:fixed;z-index:5;pointer-events:none;background:{INK};color:#fff;font-size:13px;line-height:1.45;padding:8px 12px;border-radius:8px;max-width:300px}}
+#tip{{position:fixed;z-index:5;pointer-events:none;background:#0b1f3a;border:1px solid #c3ccd8;color:#fff;font-size:13px;line-height:1.45;padding:8px 12px;border-radius:8px;max-width:300px}}
 .note{{font-size:14px;color:#566172;max-width:75ch;margin:0 0 40px}}
 .card .risks{{font-size:15px}} @media(max-width:600px){{.card{{padding:16px 14px}}}}
 """

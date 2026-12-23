@@ -1,8 +1,9 @@
 // Charts of the start page. Plain SVG, no library. The data is embedded by standings.py.
 const DATA = JSON.parse(document.getElementById("data").textContent);
 const COLORS = DATA.colors, CATS = Object.keys(COLORS), RISKS = DATA.risks;
-const INK = "#16202e", MUTED = "#566172", GRID = "#e1e7ef";
-const HEAT = ["#dcebf8", "#b3d3ef", "#7fb3e0", "#4790cc", "#1c6bb0", "#0b447c"];
+// Colours are the variables of theme.py, so the charts follow the dark mode.
+const INK = "var(--ink)", MUTED = "var(--muted)", GRID = "var(--line)";
+const HEAT = [1, 2, 3, 4, 5, 6].map((n) => `var(--heat${n})`);
 const NS = "http://www.w3.org/2000/svg";
 const $ = (id) => document.getElementById(id);
 const tip = $("tip");
@@ -17,7 +18,7 @@ function el(name, attrs, parent, text) {
 
 // Each category has its own shape, so it is recognisable without its colour.
 function mark(parent, cat, x, y, r = 5) {
-  const s = { fill: COLORS[cat], stroke: "#fff", "stroke-width": 1.5 }, p = (d) => el("path", { d, ...s }, parent);
+  const s = { fill: COLORS[cat], stroke: "var(--surface)", "stroke-width": 1.5 }, p = (d) => el("path", { d, ...s }, parent);
   switch (CATS.indexOf(cat)) {
     case 0: return el("circle", { cx: x, cy: y, r, ...s }, parent);
     case 1: return el("rect", { x: x - r, y: y - r, width: 2 * r, height: 2 * r, ...s }, parent);
@@ -166,7 +167,7 @@ function slope(horizon) {
     const risk = RISKS[r.i], from = risk[horizon], group = el("g", { class: "series" }, svg);
     const line = { x1: x1 + 8, y1: y(from), x2: x2 - 8, y2: y(r.place) };
     const quiet = r.articles === 0;
-    el("line", { ...line, stroke: quiet ? "#c3ccd8" : COLORS[risk.category], "stroke-width": quiet ? 1 : 2 }, group);
+    el("line", { ...line, stroke: quiet ? "var(--border)" : COLORS[risk.category], "stroke-width": quiet ? 1 : 2 }, group);
     hover(el("line", { ...line, stroke: "transparent", "stroke-width": 14 }, group), risk.short,
       [`WEF rank ${from}`, quiet ? "Not in the news so far" : `News rank ${r.rank}, ${r.articles} articles`]);
     mark(group, risk.category, x1 + 8, y(from), 4);
@@ -189,14 +190,14 @@ function heatmap(items) {
     el("text", { x: 24, y: y + 14, fill: INK, "font-size": 12 }, svg, risk.short);
     items.forEach((p, n) => {
       const r = p.rows[row];
-      const box = el("rect", { x: left + n * cell, y: y + 1, width: cell - 2, height: h - 2, rx: 3, fill: r.articles ? HEAT[step(r.share)] : "#f2f5fa", class: "cell" }, svg);
+      const box = el("rect", { x: left + n * cell, y: y + 1, width: cell - 2, height: h - 2, rx: 3, fill: r.articles ? HEAT[step(r.share)] : "var(--soft)", class: "cell" }, svg);
       hover(box, risk.short, [p.label, `${r.share.toFixed(1)}% of the articles (${r.articles})`]);
     });
   });
   axis(svg, items, (n) => left + n * cell + cell / 2, 33 * h + 28);
   const y = 33 * h + 48;
   el("text", { x: left - 10, y: y + 11, "text-anchor": "end", fill: MUTED, "font-size": 12 }, svg, "Share of the articles: none");
-  ["#f2f5fa", ...HEAT].forEach((fill, n) => el("rect", { x: left + n * 24, y, width: 22, height: 14, rx: 3, fill }, svg));
+  ["var(--soft)", ...HEAT].forEach((fill, n) => el("rect", { x: left + n * 24, y, width: 22, height: 14, rx: 3, fill }, svg));
   el("text", { x: left + 176, y: y + 11, fill: MUTED, "font-size": 12 }, svg, `${max.toFixed(0)}%`);
 }
 
@@ -240,7 +241,7 @@ const TEXT = {
   table: "Latest ranking of all 33 risks.",
   bump: "Which risks rise or fall? The ten leading risks of the latest period. A rising line means more important; a gap means the risk was outside the top ten.",
   slope: "Does the news follow the WEF report? Left: rank by expected severity. Right: rank in our news over all recorded days. Grey lines: not in the news so far.",
-  heatmap: "When was which risk in the news? The darker the cell, the larger its share of the articles.",
+  heatmap: "When was which risk in the news? The stronger the colour, the larger the share of the articles.",
   categories: "How do the five categories develop? Share of all relevant articles.",
 };
 function draw() {

@@ -8,6 +8,7 @@ import re
 from datetime import date
 from html import escape
 
+from src.publish.theme import FONT_STACK, site_header, themed
 from src.schemas.ranking import RankedArticle, Ranking
 
 BRAND = "Global Risk Trends"
@@ -26,9 +27,6 @@ BACKGROUND = "#edf1f7"
 SURFACE = "#ffffff"
 HEADER = "#0b1f3a"
 INK = "#16202e"
-FONT_STACK = (
-    "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
-)
 FONT = f"font-family:{FONT_STACK};"
 TEXT = f"{FONT}font-size:17px;line-height:1.65;color:{INK};"
 MUTED = f"{FONT}font-size:14px;line-height:1.5;color:#566172;"
@@ -211,21 +209,28 @@ def render_page(
     if email:
         web = f"{site_url.rstrip('/')}/{day.isoformat()}.html" if site_url else ""
         top = _link(web, "View in browser", "color:#c9d8ec;") if web else ""
+        header = f"""<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{HEADER};"><tr><td align="center" style="padding:18px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:720px;text-align:left;"><tr>
+<td style="{FONT}font-size:19px;font-weight:bold;color:#ffffff;"><span style="color:#62b0ff;">&#9650;</span> {BRAND}</td>
+<td align="right" style="{MUTED}">{top}</td></tr></table></td></tr></table>"""
         contact = "Found a mistake or want to unsubscribe? Just reply to this email."
     else:
-        top = '<a href="index.html" style="color:#c9d8ec;">&larr; All briefings</a>'
+        header = site_header(
+            BRAND,
+            [
+                ("index.html", "All briefings"),
+                ("index.html#trends", "Risks and charts"),
+            ],
+        )
         contact = "Found a mistake? Please reply to the newsletter email."
-    return f"""<!DOCTYPE html>
+    page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{BRAND}: {long_date(day)}</title>
 <style>@media (max-width:600px){{.box{{padding:18px 16px !important}}.page{{padding:20px 10px !important}}}}
 a:focus-visible{{outline:2px solid {ACCENT};outline-offset:2px}}</style></head>
 <body style="margin:0;padding:0;background:{BACKGROUND};">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{HEADER};"><tr><td align="center" style="padding:18px 16px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:720px;text-align:left;"><tr>
-<td style="{FONT}font-size:19px;font-weight:bold;color:#ffffff;"><span style="color:#62b0ff;">&#9650;</span> {BRAND}</td>
-<td align="right" style="{MUTED}">{top}</td></tr></table></td></tr></table>
+{header}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{BACKGROUND};"><tr><td align="center" class="page" style="padding:28px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:720px;text-align:left;"><tr><td>
 {_body(ranking, day, name)}
@@ -233,6 +238,7 @@ a:focus-visible{{outline:2px solid {ACCENT};outline-offset:2px}}</style></head>
 <p style="{MUTED}margin:0;">{contact}</p>
 </td></tr></table></td></tr></table></body></html>
 """
+    return page if email else themed(page)
 
 
 def render_text(ranking: Ranking, day: date, name: str = "") -> str:

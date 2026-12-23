@@ -11,6 +11,7 @@ from src.publish.render import (
     render_text,
     split_summary,
 )
+from src.publish.theme import COLORS
 from src.schemas.news import Source
 from src.schemas.ranking import RankedArticle, Ranking, ScoreBreakdown
 
@@ -64,11 +65,11 @@ def test_seven_boxes_in_the_agreed_order():
 
 def test_each_category_has_its_own_colour():
     top, debt = story("Top story"), story("Debt story", "Economic")
-    page = render_page(ranking(top, debt), DAY)
+    page = render_page(ranking(top, debt), DAY, email=True)
     index = site.render_index([(DAY, ranking(top, debt))])
     assert len(set(CATEGORY_COLORS.values())) == 5
     assert all(f"border:2px solid {c}" in page for c in CATEGORY_COLORS.values())
-    assert f'background:{CATEGORY_COLORS["Economic"]}"></i>Economic' in index
+    assert 'background:var(--economic)"></i>Economic' in index
     assert "</i>Societal" not in index
     assert 'aria-label="Economic:"></i>Debt story' in index
 
@@ -78,17 +79,30 @@ def test_every_sentence_links_to_its_sources():
         ("A fact.", [1, 2]),
         ("Another one.", [2]),
     ]
-    page = render_page(ranking(story("Top story")), DAY)
+    page = render_page(ranking(story("Top story")), DAY, email=True)
     assert (
         f'href="https://b.example/2" style="color:{ACCENT};text-decoration:none;">[2]</a>'
         in page
     )
 
 
+def test_dark_mode_is_for_the_website_only():
+    day = ranking(story("Top story"))
+    email = render_page(day, DAY, email=True)
+    assert "var(--" not in email and "<script" not in email and "<button" not in email
+    for page in (render_page(day, DAY), site.render_index([(DAY, day)])):
+        body = page.split("</style>")[-1]
+        assert page.count('class="theme"') == 1 and "prefers-color-scheme:dark" in page
+        assert "localStorage" in page and '"?theme="' in page  # shared by all pages
+        # No fixed light colour is left, or it would shine in the dark. White is only text.
+        assert "background:#fff" not in body
+        assert not [v[0] for name, v in COLORS.items() if name != "surface" and v[0] in body]
+
+
 def test_untrusted_text_and_links_are_escaped():
     bad = story('<script>alert("x")</script>', url="javascript:alert(1)")
     page = render_page(ranking(bad), DAY) + site.render_index([(DAY, ranking(bad))])
-    assert "<script>" not in page and "<b>fact" not in page
+    assert "<script>alert" not in page and "<b>fact" not in page
     assert 'href="javascript' not in page
 
 
