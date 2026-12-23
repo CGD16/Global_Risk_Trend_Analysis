@@ -67,9 +67,10 @@ def test_each_category_has_its_own_colour():
     page = render_page(ranking(top, debt), DAY)
     index = site.render_index([(DAY, ranking(top, debt))])
     assert len(set(CATEGORY_COLORS.values())) == 5
-    assert all(f"border-top:6px solid {c}" in page for c in CATEGORY_COLORS.values())
+    assert all(f"border:2px solid {c}" in page for c in CATEGORY_COLORS.values())
     assert f'background:{CATEGORY_COLORS["Economic"]}"></i>Economic' in index
     assert "</i>Societal" not in index
+    assert 'aria-label="Economic:"></i>Debt story' in index
 
 
 def test_every_sentence_links_to_its_sources():

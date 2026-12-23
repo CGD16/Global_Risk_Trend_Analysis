@@ -22,9 +22,16 @@ CATEGORY_COLORS = {
 }
 CATEGORIES = tuple(CATEGORY_COLORS)
 ACCENT = "#005eb8"
-FONT = "font-family:Helvetica,Arial,sans-serif;"
-TEXT = f"{FONT}font-size:17px;line-height:1.55;color:#111111;"
-MUTED = f"{FONT}font-size:14px;line-height:1.5;color:#5f5f5f;"
+BACKGROUND = "#edf1f7"
+SURFACE = "#ffffff"
+HEADER = "#0b1f3a"
+INK = "#16202e"
+FONT_STACK = (
+    "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+)
+FONT = f"font-family:{FONT_STACK};"
+TEXT = f"{FONT}font-size:17px;line-height:1.65;color:{INK};"
+MUTED = f"{FONT}font-size:14px;line-height:1.5;color:#566172;"
 CRITERIA = (
     ("systemic_impact", "Systemic impact", 35),
     ("novelty_escalation", "Novelty", 25),
@@ -74,8 +81,8 @@ def _sentence(text: str, numbers: list[int], article: RankedArticle) -> str:
 def _box(title: str, content: str, anchor: str, color: str = ACCENT) -> str:
     return f"""
 <table role="presentation" id="{anchor}" width="100%" cellpadding="0" cellspacing="0"
- style="border:1px solid #c9ced6;border-top:6px solid {color};background:#ffffff;margin:0 0 36px;"><tr><td class="box" style="padding:22px 24px;">
-<h2 style="{FONT}font-size:20px;line-height:1.3;color:#111111;margin:0;padding:0 0 12px;border-bottom:1px solid #c9ced6;">{escape(title)}</h2>
+ style="border:2px solid {color};border-radius:16px;background:{SURFACE};margin:0 0 24px;"><tr><td class="box" style="padding:26px 30px 28px;">
+<h2 style="{FONT}font-size:15px;line-height:1.3;color:{INK};margin:0;"><span style="display:inline-block;width:12px;height:12px;border-radius:6px;background:{color};margin-right:8px;"></span>{escape(title)}</h2>
 {content}
 </td></tr></table>"""
 
@@ -84,7 +91,7 @@ def _sources(article: RankedArticle) -> str:
     links = " &middot; ".join(
         f"[{i}]&nbsp;"
         + _link(
-            s.url, escape(s.source_name), "color:#5f5f5f;text-decoration:underline;"
+            s.url, escape(s.source_name), "color:#566172;text-decoration:underline;"
         )
         for i, s in enumerate(article.sources, start=1)
     )
@@ -92,14 +99,14 @@ def _sources(article: RankedArticle) -> str:
 
 
 def _button(article: RankedArticle) -> str:
-    label = f"READ MORE AT {escape(article.sources[0].source_name.upper())}"
+    label = f"Read more at {escape(article.sources[0].source_name)}"
     link = _link(
         article.url,
         label,
-        f"{FONT}display:inline-block;background:{ACCENT};color:#ffffff;font-size:14px;"
-        "font-weight:bold;text-decoration:none;padding:12px 20px;",
+        f"{FONT}display:inline-block;background:{ACCENT};color:#ffffff;font-size:15px;"
+        "font-weight:bold;text-decoration:none;padding:11px 22px;border-radius:22px;",
     )
-    return f'<p style="text-align:center;margin:22px 0 4px;">{link}</p>'
+    return f'<p style="margin:20px 0 4px;">{link}</p>'
 
 
 def _score_bars(article: RankedArticle) -> str:
@@ -109,12 +116,12 @@ def _score_bars(article: RankedArticle) -> str:
         width = max(1, round(100 * points / maximum))
         rows += f"""<tr>
 <td width="130" style="{MUTED}padding:5px 0;">{label}</td>
-<td style="padding:5px 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#d9dee6;"><tr><td style="padding:0;">
-<table role="presentation" width="{width}%" cellpadding="0" cellspacing="0" style="background:{ACCENT};"><tr><td height="12" style="font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr></table></td>
-<td width="50" align="right" style="{MUTED}color:#111111;padding:5px 0;white-space:nowrap;">{points}/{maximum}</td></tr>"""
+<td style="padding:5px 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#d5deea;border-radius:5px;"><tr><td style="padding:0;">
+<table role="presentation" width="{width}%" cellpadding="0" cellspacing="0" style="background:{ACCENT};border-radius:5px;"><tr><td height="10" style="font-size:0;line-height:0;">&nbsp;</td></tr></table></td></tr></table></td>
+<td width="50" align="right" style="{MUTED}color:{INK};padding:5px 0;white-space:nowrap;">{points}/{maximum}</td></tr>"""
     return (
         '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
-        f'style="background:#f3f5f8;margin:14px 0 18px;"><tr><td style="padding:14px 18px;">'
+        f'style="background:#f2f5fa;border-radius:12px;margin:14px 0 18px;"><tr><td style="padding:14px 18px;">'
         f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">{rows}</table>'
         "</td></tr></table>"
     )
@@ -135,7 +142,7 @@ def _story(article: RankedArticle, full: bool) -> str:
     )
     count = len(article.sources)
     return f"""
-<h3 style="{FONT}font-size:20px;line-height:1.3;color:#111111;margin:16px 0 4px;">{escape(article.headline)}</h3>
+<h3 style="{FONT}font-size:24px;line-height:1.25;letter-spacing:-0.01em;color:{INK};margin:14px 0 6px;">{escape(article.headline)}</h3>
 <p style="{MUTED}margin:0 0 12px;">&#9650; Risk score {article.total_score}/100 &middot; {escape(article.category)} &middot; {count} independent sources</p>
 {_score_bars(article) if full else ""}{paragraphs}{_sources(article)}{_button(article)}"""
 
@@ -152,8 +159,8 @@ def _summary(
     groups += [(c, c.lower(), items) for c, items in by_category.items() if items]
     for title, anchor, items in groups:
         text += (
-            '<div style="border-top:1px solid #d6d6d6;padding:14px 0 10px;">'
-            f'<p style="{TEXT}font-weight:bold;margin:0 0 6px;"><u>{title}</u></p>'
+            '<div style="border-top:1px solid #e1e7ef;padding:14px 0 10px;">'
+            f'<p style="{TEXT}font-weight:bold;margin:0 0 6px;">{title}</p>'
         )
         for item in items:
             link = f'<a href="#{anchor}" style="color:{ACCENT};text-decoration:none;">'
@@ -169,11 +176,13 @@ def _body(ranking: Ranking, day: date, name: str) -> str:
     boxes = _box(
         f"Summary: {long_date(day)}", _summary(top, by_category, name), "summary"
     )
-    boxes += _box("Top News", _story(top, full=True), "top-news")
+    boxes += _box(
+        "Top News", _story(top, full=True), "top-news", CATEGORY_COLORS[top.category]
+    )
     for category, items in by_category.items():
         if items:
             divider = (
-                '<div style="border-top:1px solid #d6d6d6;margin:22px 0 0;"></div>'
+                '<div style="border-top:1px solid #e1e7ef;margin:22px 0 0;"></div>'
             )
             content = divider.join(_story(a, full=False) for a in items)
         else:
@@ -201,10 +210,10 @@ def render_page(
     """Return the complete document, as an email or as the page of one day."""
     if email:
         web = f"{site_url.rstrip('/')}/{day.isoformat()}.html" if site_url else ""
-        top = _link(web, "View in browser", "color:#5f5f5f;") if web else ""
+        top = _link(web, "View in browser", "color:#c9d8ec;") if web else ""
         contact = "Found a mistake or want to unsubscribe? Just reply to this email."
     else:
-        top = '<a href="index.html" style="color:#5f5f5f;">&larr; All briefings</a>'
+        top = '<a href="index.html" style="color:#c9d8ec;">&larr; All briefings</a>'
         contact = "Found a mistake? Please reply to the newsletter email."
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
@@ -212,12 +221,13 @@ def render_page(
 <title>{BRAND}: {long_date(day)}</title>
 <style>@media (max-width:600px){{.box{{padding:18px 16px !important}}.page{{padding:20px 10px !important}}}}
 a:focus-visible{{outline:2px solid {ACCENT};outline-offset:2px}}</style></head>
-<body style="margin:0;padding:0;background:#ffffff;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" class="page" style="padding:28px 16px;">
+<body style="margin:0;padding:0;background:{BACKGROUND};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{HEADER};"><tr><td align="center" style="padding:18px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:720px;text-align:left;"><tr>
+<td style="{FONT}font-size:19px;font-weight:bold;color:#ffffff;"><span style="color:#62b0ff;">&#9650;</span> {BRAND}</td>
+<td align="right" style="{MUTED}">{top}</td></tr></table></td></tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{BACKGROUND};"><tr><td align="center" class="page" style="padding:28px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:720px;text-align:left;"><tr><td>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;"><tr>
-<td style="{FONT}font-size:20px;font-weight:bold;color:#111111;"><span style="color:{ACCENT};">&#9650;</span> {BRAND}</td>
-<td align="right" style="{MUTED}">{top}</td></tr></table>
 {_body(ranking, day, name)}
 <p style="{MUTED}margin:0 0 10px;">{FOOTER}</p>
 <p style="{MUTED}margin:0;">{contact}</p>
