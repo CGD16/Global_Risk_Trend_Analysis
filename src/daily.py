@@ -16,6 +16,7 @@ from openai import OpenAIError
 
 from src.agents.eval_agent import rank
 from src.agents.news_agent import scout_news
+from src.publish.deploy import DeployError, deploy, password_from_environment
 from src.publish.mailer import MailConfig, load_recipients, send_newsletter
 from src.publish.render import selected
 from src.publish.site import NEWS_DIR, SITE_DIR, build_site
@@ -48,6 +49,15 @@ def seconds_until(clock: str, now: datetime) -> float:
     return max(0.0, (target - now).total_seconds())
 
 
+def upload_site() -> None:
+    """Publish the encrypted website if configured; a failure never stops the newsletter."""
+    try:
+        if password := password_from_environment():
+            logger.info("Website: %d encrypted pages published", deploy(password))
+    except DeployError as exc:
+        logger.error("Website not published: %s", exc)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Create and send the daily briefing.")
     parser.add_argument(
@@ -68,6 +78,7 @@ def main() -> None:
         ranking = create_ranking(NEWS_DIR, today.isoformat())
         build_site()
         logger.info("Website updated: %s", SITE_DIR / "index.html")
+        upload_site()
         if not mail:
             return
         if not selected(ranking):

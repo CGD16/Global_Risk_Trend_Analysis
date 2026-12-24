@@ -210,6 +210,35 @@ journalctl --user -u global-risk-welcome.service         # log of the welcome em
 systemctl --user disable --now global-risk-daily.timer   # switch off
 ```
 
+## Website for selected people
+
+The website can be published on GitHub Pages. GitHub Pages is public, so the pages are
+encrypted on your computer first (AES-256-GCM, key derived with PBKDF2). Readers enter a shared
+password and their browser decrypts the page. Without it only a password form is visible.
+
+1. Create a long random password and add it to `.env` as `SITE_PASSWORD`. Everyone can download
+   the encrypted files, so a short password could be guessed:
+
+   ```bash
+   uv run python -c "import secrets; print(secrets.token_urlsafe(18))"
+   ```
+
+2. Publish the website. This replaces the branch `gh-pages` of your repository:
+
+   ```bash
+   uv run --env-file .env python -m src.publish.deploy
+   ```
+
+3. In the repository on GitHub, open *Settings > Pages* and choose the branch `gh-pages` with
+   the folder `/ (root)`.
+4. Set `SITE_URL` to the address, for example `https://<user>.github.io/<repository>`.
+
+From then on the daily run publishes the website before it sends the newsletter. If that
+fails, the newsletter is sent anyway.
+
+Give the password to your readers personally. To shut someone out, change `SITE_PASSWORD` and
+publish again; pages that were copied before stay readable with the old password.
+
 ## Configuration
 
 Environment variables in `.env`:
@@ -221,7 +250,8 @@ Environment variables in `.env`:
 | `LLM_BACKEND_docker`, `LLM_BASE_URL_docker`, `LLM_MODEL_3060` | Docker Model Runner |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Required for sending; the default port is 465 |
 | `SMTP_FROM` | Sender address, if it differs from the SMTP login (for example with Brevo) |
-| `SITE_URL` | Optional public address of the website, adds a "View in browser" link to the email |
+| `SITE_PASSWORD` | Optional, publishes the [encrypted website](#website-for-selected-people); at least 16 characters |
+| `SITE_URL` | Optional public address of the website, links the name in the email to the start page and adds "View in browser" |
 
 `OPENAI_API_KEY` and `NEWS_API_KEY` in `.env_example` are not used at present.
 
@@ -306,6 +336,7 @@ memory during a run.
 | `Tavily is not configured` | `TAVILY_API_KEY` is missing, or the command was started without `--env-file .env`. |
 | `Tavily search failed (HTTP 401 ...)` | The key is invalid or was revoked. Create a new one at [app.tavily.com](https://app.tavily.com). The run continues with RSS feeds only. |
 | `Missing in .env: SMTP_...` | The mail settings are incomplete. |
+| `Website not published: git push failed` | Check with `ssh -T git@github.com` that this computer may push to GitHub. |
 | Few or no stories | Often expected: only stories with two independent sources are published. See `unconfirmed` in `dist/news/<date>.json`. |
 | `500` on `/site/` | The website has not been built yet. Run `src.daily` first. |
 | `Address already in use` | Another server uses port 8000. Stop it, or start with `--port 8001`. |

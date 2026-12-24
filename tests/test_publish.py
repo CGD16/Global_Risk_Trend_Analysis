@@ -87,6 +87,14 @@ def test_every_sentence_links_to_its_sources():
     )
 
 
+def test_name_in_the_email_links_to_the_start_page():
+    day = ranking(story("Top story"))
+    page = render_page(day, DAY, email=True, site_url="https://news.example/site/")
+    assert 'href="https://news.example/site/index.html"' in page
+    assert 'href="https://news.example/site/2026-12-23.html"' in page
+    assert "index.html" not in render_page(day, DAY, email=True)  # no address, no dead link
+
+
 def test_dark_mode_is_for_the_website_only():
     day = ranking(story("Top story"))
     email = render_page(day, DAY, email=True)

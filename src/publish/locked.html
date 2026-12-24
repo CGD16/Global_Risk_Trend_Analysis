@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Global Risk Trends</title>
+<style>
+:root{--page:#e6edf5;--surface:#fff;--ink:#16263b;--muted:#51627a;--line:#8496ad;--error:#a61b1b}
+:root[data-theme=dark]{--page:#0e1726;--surface:#17233a;--ink:#e8eef7;--muted:#a9b8cd;--line:#6b7f9c;--error:#ff9a9a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#0e1726;--surface:#17233a;--ink:#e8eef7;--muted:#a9b8cd;--line:#6b7f9c;--error:#ff9a9a}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:100%;max-width:400px;padding:32px;border-radius:14px;background:var(--surface)}
+h1{margin:0 0 8px;font-size:24px} h1 span{color:#3d8ee0} p{margin:0 0 20px;color:var(--muted)}
+label{display:block} input[type=password]{width:100%;margin:6px 0 14px;padding:11px;font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px}
+button{width:100%;margin-top:18px;padding:12px;font:inherit;font-weight:bold;color:#fff;background:#005eb8;border:0;border-radius:8px;cursor:pointer}
+button:disabled{opacity:.6} :focus-visible{outline:2px solid #62b0ff;outline-offset:2px}
+#message{margin:14px 0 0;min-height:1.5em;color:var(--error)}
+</style>
+</head>
+<body>
+<main>
+<h1><span>&#9650;</span> Global Risk Trends</h1>
+<p>This website is for invited readers. Please enter the password you received.</p>
+<form>
+<label>Password<input type="password" id="password" autocomplete="current-password" required autofocus></label>
+<label><input type="checkbox" id="remember"> Remember on this device</label>
+<button>Open</button>
+</form>
+<p id="message" role="alert"></p>
+<noscript>JavaScript is needed to decrypt this page.</noscript>
+</main>
+<script type="application/json" id="locked">__DATA__</script>
+<script>
+(() => {
+  const NAME = "global-risk-password";
+  const $ = (id) => document.getElementById(id);
+  const locked = JSON.parse($("locked").textContent);
+  const bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+  const read = (store) => { try { return window[store].getItem(NAME); } catch { return null; } };
+  try {
+    const theme = localStorage.getItem("theme");
+    if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+  } catch {}
+
+  async function decrypt(password) {
+    const secret = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey(
+      { name: "PBKDF2", hash: "SHA-256", salt: bytes(locked.salt), iterations: locked.iterations },
+      secret, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    const page = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: bytes(locked.iv) }, key, bytes(locked.data));
+    return new TextDecoder().decode(page);
+  }
+
+  function show(page) {
+    const target = location.hash.slice(1);
+    document.open();
+    document.write(page);
+    document.close();
+    if (target) document.getElementById(target)?.scrollIntoView();
+  }
+
+  document.querySelector("form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = document.querySelector("button"), password = $("password").value.trim();
+    button.disabled = true;
+    $("message").textContent = "";
+    let page;
+    try {
+      page = await decrypt(password);
+    } catch {
+      $("message").textContent = "This password does not fit. Please try again.";
+      button.disabled = false;
+      $("password").select();
+      return;
+    }
+    try { window[$("remember").checked ? "localStorage" : "sessionStorage"].setItem(NAME, password); } catch {}
+    show(page);
+  });
+
+  // Readers enter the password once, not on every page.
+  const known = read("sessionStorage") || read("localStorage");
+  if (known) decrypt(known).then(show, () => {
+    for (const store of ["sessionStorage", "localStorage"]) try { window[store].removeItem(NAME); } catch {}
+  });
+})();
+</script>
+</body>
+</html>

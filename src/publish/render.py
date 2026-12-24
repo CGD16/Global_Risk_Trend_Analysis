@@ -207,11 +207,18 @@ def render_page(
 ) -> str:
     """Return the complete document, as an email or as the page of one day."""
     if email:
-        web = f"{site_url.rstrip('/')}/{day.isoformat()}.html" if site_url else ""
+        # Links to the website need its public address; without one the name is plain text.
+        home = site_url.rstrip("/")
+        web = f"{home}/{day.isoformat()}.html" if home else ""
+        brand = f'<span style="color:#62b0ff;">&#9650;</span> {BRAND}'
+        if home:
+            brand = _link(
+                f"{home}/index.html", brand, "color:#ffffff;text-decoration:none;"
+            )
         top = _link(web, "View in browser", "color:#c9d8ec;") if web else ""
         header = f"""<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{HEADER};"><tr><td align="center" style="padding:18px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:720px;text-align:left;"><tr>
-<td style="{FONT}font-size:19px;font-weight:bold;color:#ffffff;"><span style="color:#62b0ff;">&#9650;</span> {BRAND}</td>
+<td style="{FONT}font-size:19px;font-weight:bold;color:#ffffff;">{brand}</td>
 <td align="right" style="{MUTED}">{top}</td></tr></table></td></tr></table>"""
         contact = "Found a mistake or want to unsubscribe? Just reply to this email."
     else:
