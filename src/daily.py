@@ -20,6 +20,7 @@ from src.publish.deploy import DeployError, deploy, password_from_environment
 from src.publish.mailer import MailConfig, load_recipients, send_newsletter
 from src.publish.render import selected
 from src.publish.site import NEWS_DIR, SITE_DIR, build_site
+from src.publish.subscribers import SubscriberError, with_subscribers
 from src.schemas.ranking import Ranking
 from src.tools.search import SearchToolError
 from src.tools.tavily import TavilySearchTool
@@ -90,6 +91,13 @@ def main() -> None:
             recipients = load_recipients()  # members may have joined or left meanwhile
         except ValueError as exc:
             logger.warning("Using the earlier recipients: %s", exc)
+        incomplete = False
+        try:
+            recipients = with_subscribers(recipients)
+        except SubscriberError as exc:
+            # The others still get their issue; the run is marked as failed at the end.
+            logger.error("Sending to recipients.txt only: %s", exc)
+            incomplete = True
         sent, failed = send_newsletter(
             ranking,
             today,
@@ -108,7 +116,7 @@ def main() -> None:
         detail = exc if isinstance(exc, ValueError | SearchToolError) else ""
         raise SystemExit(f"Daily run failed: {type(exc).__name__} {detail}") from None
     logger.info("Newsletter: %d sent, %d failed", sent, failed)
-    if failed:
+    if failed or incomplete:
         raise SystemExit(1)
 
 

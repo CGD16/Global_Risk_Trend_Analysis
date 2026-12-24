@@ -2,7 +2,8 @@
 
 Run with: uv run --env-file .env python -m src.publish.welcome [--settle 60]
 
-A member is new if the address is in recipients.txt but in none of the delivery logs.
+A member is new if the address is in recipients.txt or on the
+Brevo list, but in none of the delivery logs.
 """
 
 import argparse
@@ -17,6 +18,7 @@ from src.publish.mailer import (
     send_newsletter,
 )
 from src.publish.site import NEWS_DIR, load_rankings
+from src.publish.subscribers import with_subscribers
 
 
 def new_members(
@@ -40,7 +42,7 @@ def wait_until_saved(path: Path, seconds: float) -> None:
 
 def welcome(folder: Path = NEWS_DIR) -> tuple[int, int]:
     """Send the newest issue to all new members; return (sent, failed)."""
-    members = new_members(load_recipients(), folder)
+    members = new_members(with_subscribers(load_recipients()), folder)
     rankings = load_rankings(folder)
     if not members or not rankings:
         return 0, 0

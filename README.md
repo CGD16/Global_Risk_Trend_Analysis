@@ -221,6 +221,25 @@ journalctl --user -u global-risk-welcome.service         # log of the welcome em
 systemctl --user disable --now global-risk-daily.timer   # switch off
 ```
 
+### Sign-up on the website
+
+A "Subscribe" button in the header, also on the password page, lets readers sign up themselves.
+The website is static, so the button opens a form hosted by Brevo. Brevo stores the address in
+a contact list, and every daily run sends to `recipients.txt` plus this list.
+
+1. In Brevo, create a contact list and a sign-up form for it. Choose **double opt-in**
+   (confirmation by email), otherwise anyone can sign up other people.
+2. Create an API key in Brevo. If Brevo blocks unknown IP addresses for API keys, switch this
+   off: the servers of GitHub change their address with every run.
+3. Set `SIGNUP_URL` (public link of the form), `BREVO_API_KEY` and `BREVO_LIST_ID` in `.env`.
+4. For the run on GitHub, repeat `uv run --env-file .env python -m src.server setup`.
+   The button appears the next time the website is published.
+
+New subscribers get their first issue with the next daily run. If someone unsubscribes by
+reply, block the contact in Brevo; blocked contacts get nothing, even if they are in
+`recipients.txt`. If the list cannot be read, only `recipients.txt` is used and the run is
+marked as failed.
+
 ## Website for selected people
 
 The website can be published on GitHub Pages. GitHub Pages is public, so the pages are
@@ -313,6 +332,7 @@ Environment variables in `.env`:
 | `GEMINI_API_KEY`, `STATE_KEY` | Only for the [daily run on GitHub](#daily-run-without-your-computer) |
 | `SITE_PASSWORD` | Optional, publishes the [encrypted website](#website-for-selected-people); at least 16 characters |
 | `IMPRINT_NAME`, `IMPRINT_STREET`, `IMPRINT_CITY`, `IMPRINT_EMAIL` | Legal notice (Impressum), public without a password; appears only if all four are set |
+| `SIGNUP_URL`, `BREVO_API_KEY`, `BREVO_LIST_ID` | Optional, all three together: [sign-up on the website](#sign-up-on-the-website) |
 | `SITE_URL` | Optional public address of the website, links the name in the email to the start page and adds "View in browser" |
 
 `OPENAI_API_KEY` and `NEWS_API_KEY` in `.env_example` are not used at present.

@@ -11,7 +11,8 @@
 :root[data-theme=dark]{--page:#0e1726;--surface:#17233a;--ink:#e8eef7;--muted:#a9b8cd;--line:#6b7f9c;--error:#ff9a9a}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#0e1726;--surface:#17233a;--ink:#e8eef7;--muted:#a9b8cd;--line:#6b7f9c;--error:#ff9a9a}}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+body{margin:0;min-height:100vh;display:grid;grid-template-rows:auto 1fr;gap:20px;place-items:center;padding:20px;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{justify-self:end;min-height:36px} .signup{display:inline-block;padding:7px 18px;border-radius:18px;background:#005eb8;color:#fff;font-size:15px;font-weight:bold;text-decoration:none}
 main{width:100%;max-width:400px;padding:32px;border-radius:14px;background:var(--surface)}
 h1{margin:0 0 8px;font-size:24px} h1 span{color:#3d8ee0} p{margin:0 0 20px;color:var(--muted)}
 label{display:block} input[type=password]{width:100%;margin:6px 0 14px;padding:11px;font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:8px}
@@ -21,6 +22,7 @@ a{color:inherit} #message{margin:14px 0 0;min-height:1.5em;color:var(--error)}
 </style>
 </head>
 <body>
+<header>__SIGNUP__</header>
 <main>
 <h1><span>&#9650;</span> Global Risk Trends</h1>
 <p>This website is for invited readers. Please enter the password you received.</p>

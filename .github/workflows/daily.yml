@@ -68,6 +68,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+          SIGNUP_URL: ${{ secrets.SIGNUP_URL }}
           IMPRINT_NAME: ${{ secrets.IMPRINT_NAME }}
           IMPRINT_STREET: ${{ secrets.IMPRINT_STREET }}
           IMPRINT_CITY: ${{ secrets.IMPRINT_CITY }}
@@ -98,6 +99,8 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           SMTP_FROM: ${{ secrets.SMTP_FROM }}
           SITE_URL: ${{ secrets.SITE_URL }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          BREVO_LIST_ID: ${{ secrets.BREVO_LIST_ID }}
           IMPRINT_NAME: ${{ secrets.IMPRINT_NAME }}
           IMPRINT_STREET: ${{ secrets.IMPRINT_STREET }}
           IMPRINT_CITY: ${{ secrets.IMPRINT_CITY }}

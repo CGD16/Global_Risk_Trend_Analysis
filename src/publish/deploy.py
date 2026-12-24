@@ -20,6 +20,7 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 from src.publish.imprint import FILE_NAME as IMPRINT
 from src.publish.imprint import imprint_link
 from src.publish.site import ROOT, SITE_DIR
+from src.publish.subscribers import signup_link
 
 BRANCH = "gh-pages"
 TEMPLATE = Path(__file__).with_name("locked.html")
@@ -57,6 +58,7 @@ def lock(page: str, password: str) -> str:
     }
     content = json.dumps(locked | {"iterations": ITERATIONS})
     page = TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", content)
+    page = page.replace("__SIGNUP__", signup_link())
     return page.replace("__IMPRINT__", f"<p>{imprint_link()}</p>")
 
 

@@ -13,6 +13,7 @@ import subprocess
 from src.publish.imprint import SETTINGS
 from src.publish.mailer import RECIPIENTS_PATH, load_recipients
 from src.publish.site import ROOT
+from src.publish.subscribers import SETTINGS as SIGNUP
 from src.publish.welcome import wait_until_saved
 
 WORKFLOW = "daily.yml"
@@ -20,7 +21,7 @@ SECRETS = (
     "GEMINI_API_KEY", "TAVILY_API_KEY", "SITE_PASSWORD", "STATE_KEY",
     "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM", "SITE_URL",
 )  # fmt: skip
-OPTIONAL = SETTINGS  # legal notice
+OPTIONAL = (*SETTINGS, *SIGNUP)  # legal notice, sign-up on the website
 
 
 class ServerError(Exception):
@@ -57,6 +58,9 @@ def setup() -> int:
     if missing := [name for name, value in values.items() if not value]:
         raise ServerError(f"Missing in .env: {', '.join(missing)}")
     values |= {name: value for name in OPTIONAL if (value := os.getenv(name, "").strip())}
+    if 0 < len(set(SIGNUP) & set(values)) < len(SIGNUP):
+        # A button without the list would collect readers who never get an email.
+        raise ServerError(f"Set all or none of {', '.join(SIGNUP)}")
     for name, value in values.items():
         gh("secret", "set", name, value=value)
     return upload_recipients()
