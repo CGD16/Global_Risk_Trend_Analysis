@@ -1,23 +1,33 @@
 # Global Risk Trends
 
-A locally hosted multi-agent pipeline that turns the world's news of the last 24 hours into
-a daily, fact-checked risk briefing: a website with one tile per day and an email newsletter.
+**Website: [cgd16.github.io/Global_Risk_Trend_Analysis](https://cgd16.github.io/Global_Risk_Trend_Analysis/)**
+(anyone can open the page; reading the briefings needs a password, which invited readers get
+personally from the project owner)
+
+A project by [@CGD16](https://github.com/CGD16) and [@tintinTra](https://github.com/tintinTra).
+
+A multi-agent pipeline that turns the world's news of the last 24 hours into a daily,
+fact-checked risk briefing: a website with one tile per day and an email newsletter.
 
 Stories are sorted into the five categories of the
 [WEF Global Risks Report 2026](https://www.weforum.org/publications/global-risks-report-2026):
-Economic, Environmental, Geopolitical, Societal and Technological. All language model work
-runs on your own computer. This is an independent project, not affiliated with the WEF.
+Economic, Environmental, Geopolitical, Societal and Technological. By default the language
+model runs on your own computer; a [daily run on GitHub](#daily-run-without-your-computer) with
+Gemini is prepared. This is an independent project, not affiliated with the WEF.
 
 - [How it works](#how-it-works)
 - [Status](#status)
 - [Setup](#setup)
 - [Usage](#usage)
 - [Newsletter](#newsletter)
+- [Website for selected people](#website-for-selected-people)
+- [Daily run without your computer](#daily-run-without-your-computer)
 - [Configuration](#configuration)
 - [API](#api)
 - [Project structure](#project-structure)
 - [Development](#development)
 - [Troubleshooting](#troubleshooting)
+- [License](#license)
 
 ## How it works
 
@@ -55,8 +65,9 @@ gained or lost. The reader chooses the comparison (day, week, month, year) and t
 rank over time, comparison with the ranks of the WEF report, heatmap or the five categories.
 Periods without enough data cannot be chosen yet. Points are the average of dominance (share of
 articles) and importance (highest confirmed score). They measure attention in the news, not
-the actual risk. The history is read from `dist/news/`, which is not in Git, so back that
-folder up.
+the actual risk. The history is read from `dist/news/`, which is not in Git. Back that folder
+up, or save it encrypted with `src.publish.state` as described
+[below](#daily-run-without-your-computer).
 
 **Boundaries.** Only articles of the last 24 hours with a clear publication time, only English
 and German editions, and every event only once, even if it fits two categories.
@@ -78,17 +89,18 @@ and [docs/source_policy.md](docs/source_policy.md) (both in German).
 
 ## Status
 
-As of 2026-12-23:
+As of 2026-12-24:
 
 | Part | State |
 | --- | --- |
 | Taxonomy agent | Run with a real model, all 33 risks found |
 | News agent and eval agent | Run with live news: 231 articles, 8 confirmed stories, about 7 minutes on an RTX 4090 |
-| Website | Built from real data, checked at desktop and phone width |
-| Email delivery | Tested with a simulated mail server only |
-| `src.daily` as one run, 5:00 timer | Not yet run end to end |
+| Website | [Online](https://cgd16.github.io/Global_Risk_Trend_Analysis/), encrypted; password, navigation and dark mode checked in Firefox |
+| Email delivery | Real emails sent through Brevo, including the welcome email for new members |
+| `src.daily` as one run, 5:00 timer | Installed, not yet run end to end |
+| Daily run on GitHub with Gemini | Prepared; the model was tested with example sentences only, the workflow has not run yet |
 
-Known gaps: few permitted sources for economic news, no NewsAPI integration, English output only.
+Known gaps: few permitted sources, so categories such as Environmental can stay empty; no NewsAPI integration, English output only.
 
 ## Setup
 
@@ -357,7 +369,8 @@ src/
 data/                    # Taxonomy, news sources, scoring rubric
 prompts/                 # Instructions for the model
 docs/                    # Editorial principles and source policy
-deploy/                  # systemd units: daily run, welcome email
+deploy/                  # systemd units: daily run, welcome email, members for GitHub
+.github/workflows/       # Daily run on GitHub Actions
 tests/                   # Tests with simulated model, search and mail server
 dist/                    # Generated files, ignored by Git
 ├── news/                # Collected news, rankings, delivery log
