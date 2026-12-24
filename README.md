@@ -1,8 +1,7 @@
 # Global Risk Trends
 
 **Website: [cgd16.github.io/Global_Risk_Trend_Analysis](https://cgd16.github.io/Global_Risk_Trend_Analysis/)**
-(anyone can open the page; reading the briefings needs a password, which invited readers get
-personally from the project owner)
+(Anyone can open the page; a password is required to read the briefings. The password is nz4d2-5v4vx-dr7d7-fv9t6-gzyqf)
 
 A project by [@CGD16](https://github.com/CGD16) and [@tintinTra](https://github.com/tintinTra).
 
