@@ -1,9 +1,11 @@
 """Send the newsletter by SMTP, one separate message per recipient."""
 
 import fcntl
+import logging
 import os
 import smtplib
 import ssl
+import time
 from dataclasses import dataclass
 from datetime import date
 from email.message import EmailMessage
@@ -15,6 +17,9 @@ from src.schemas.ranking import Ranking
 
 ROOT = Path(__file__).resolve().parents[2]
 RECIPIENTS_PATH = ROOT / "recipients.txt"
+RETRY_AFTER = (30, 60, 120, 240)  # seconds to wait if the mail server is not reachable
+
+logger = logging.getLogger(__name__)
 
 
 class MailConfigError(ValueError):
@@ -103,6 +108,29 @@ def _connect(config: MailConfig) -> smtplib.SMTP:
     return server
 
 
+def _log_in(config: MailConfig) -> smtplib.SMTP:
+    """Connect and log in; repeat after network problems, but not after a refused login."""
+    for wait in (*RETRY_AFTER, None):
+        server = None
+        try:
+            server = _connect(config)
+            server.login(config.user, config.password)
+            return server
+        except OSError as exc:  # includes all SMTP errors
+            if server:
+                server.close()
+            refused = isinstance(exc, smtplib.SMTPResponseException)
+            if wait is None or (refused and exc.smtp_code >= 500):
+                raise
+            logger.warning(
+                "Mail server not reachable (%s), next try in %d seconds",
+                type(exc).__name__,
+                wait,
+            )
+            time.sleep(wait)
+    raise AssertionError("unreachable")
+
+
 def send_newsletter(
     ranking: Ranking,
     day: date,
@@ -131,8 +159,7 @@ def _send(
         else set()
     )
     sent = failed = 0
-    with _connect(config) as server:
-        server.login(config.user, config.password)
+    with _log_in(config) as server:
         for name, address in recipients:
             if address in done:
                 continue

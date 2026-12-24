@@ -1,3 +1,4 @@
+import smtplib
 import time
 from datetime import UTC, date, datetime
 
@@ -182,6 +183,42 @@ def test_separate_messages_and_no_second_delivery(monkeypatch, tmp_path):
     )
     assert "Hey Anna," in first.get_body(("html",)).get_content()
     assert "First fact. [1][2]" in first.get_body(("plain",)).get_content()
+
+
+def test_short_network_problem_only_delays_the_newsletter(monkeypatch, tmp_path):
+    server, waits = FakeServer(), []
+    results = [TimeoutError(), smtplib.SMTPServerDisconnected(), server]
+
+    def connect(config):
+        result = results.pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr(mailer, "_connect", connect)
+    monkeypatch.setattr(mailer.time, "sleep", waits.append)
+    args = (ranking(story("Top story")), DAY, [("", "a@example.org")], CONFIG)
+    assert mailer.send_newsletter(*args, tmp_path / "sent.log") == (1, 0)
+    assert waits == [30, 60] and len(server.messages) == 1
+
+
+@pytest.mark.parametrize(
+    ("error", "tries"),
+    [(smtplib.SMTPAuthenticationError(535, b"wrong"), 1), (TimeoutError(), 5)],
+)
+def test_wrong_password_is_not_repeated(monkeypatch, tmp_path, error, tries):
+    calls = []
+
+    def connect(config):
+        calls.append(config)
+        raise error
+
+    monkeypatch.setattr(mailer, "_connect", connect)
+    monkeypatch.setattr(mailer.time, "sleep", lambda seconds: None)
+    args = (ranking(story("Top story")), DAY, [("", "a@example.org")], CONFIG)
+    with pytest.raises(type(error)):
+        mailer.send_newsletter(*args, tmp_path / "sent.log")
+    assert len(calls) == tries
 
 
 def test_new_members_get_the_latest_issue_once(monkeypatch, tmp_path):
