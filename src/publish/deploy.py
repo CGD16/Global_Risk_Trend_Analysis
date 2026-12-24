@@ -89,9 +89,10 @@ def push_folder(folder: Path, branch: str, remote: str, message: str) -> None:
     git(
         folder,
         *("-c", "user.name=Global Risk Trends"),
-        *("-c", "user.email=noreply@users.noreply.github.com"),
+        *("-c", "user.email=website@global-risk-trends.invalid"),
         *("-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"),
         *("commit", "--quiet", "--message", message),
+        
     )
     git(folder, "push", "--quiet", "--force", remote, f"{branch}:{branch}")
 
