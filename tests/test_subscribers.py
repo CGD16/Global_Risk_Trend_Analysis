@@ -43,11 +43,15 @@ def contact(email, blocked=False, **more):
     return {"email": email, "emailBlacklisted": blocked, "attributes": {}} | more
 
 
-def test_button_is_in_the_header_and_on_the_password_page(monkeypatch):
-    button = 'href="https://forms.example/serve/abc?a=1&amp;b=2"'
+def test_field_is_in_the_header_and_on_the_password_page(monkeypatch):
+    action = 'action="https://forms.example/serve/abc?a=1&amp;b=2" method="post"'
     header = render_index([]).split("</header>")[0]
-    assert button in header
-    assert button in lock("page", "password").split("</header>")[0]
+    assert action in header
+    assert 'type="email" name="EMAIL" required' in header
+    page = lock("page", "password")
+    assert action in page.split("</header>")[0]
+    # The password must never be sent with the sign-up form, which comes first.
+    assert '$("unlock").addEventListener' in page and '<form id="unlock">' in page
     for value in ("", "javascript:alert(1)"):
         monkeypatch.setenv("SIGNUP_URL", value)
         assert 'class="signup"' not in render_index([])

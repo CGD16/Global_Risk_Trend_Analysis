@@ -8,7 +8,8 @@ import re
 from datetime import date
 from html import escape
 
-from src.publish.imprint import FILE_NAME, imprint_from_environment, imprint_link
+from src.publish.imprint import FILE_NAME, imprint_from_environment, legal_links
+from src.publish.privacy import FILE_NAME as PRIVACY
 from src.publish.theme import FONT_STACK, site_header, themed
 from src.schemas.ranking import RankedArticle, Ranking
 
@@ -222,7 +223,7 @@ def render_page(
 <td style="{FONT}font-size:19px;font-weight:bold;color:#ffffff;">{brand}</td>
 <td align="right" style="{MUTED}">{top}</td></tr></table></td></tr></table>"""
         contact = "Found a mistake or want to unsubscribe? Just reply to this email."
-        legal = imprint_link(home, "color:#566172;") if home else ""
+        legal = legal_links(home, "color:#566172;") if home else ""
     else:
         header = site_header(
             BRAND,
@@ -232,7 +233,7 @@ def render_page(
             ],
         )
         contact = "Found a mistake? Please reply to the newsletter email."
-        legal = imprint_link(style="color:#566172;")
+        legal = legal_links(style="color:#566172;")
     page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -282,5 +283,6 @@ def render_text(
         "Found a mistake or want to unsubscribe? Just reply to this email.",
     ]
     if site_url and imprint_from_environment():
-        lines.append(f"Impressum: {site_url.rstrip('/')}/{FILE_NAME}")
+        base = site_url.rstrip("/")
+        lines += [f"Impressum: {base}/{FILE_NAME}", f"Datenschutz: {base}/{PRIVACY}"]
     return "\n".join(lines) + "\n"

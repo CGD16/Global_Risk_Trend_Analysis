@@ -18,9 +18,10 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 from src.publish.imprint import FILE_NAME as IMPRINT
-from src.publish.imprint import imprint_link
+from src.publish.imprint import legal_links
+from src.publish.privacy import FILE_NAME as PRIVACY
 from src.publish.site import ROOT, SITE_DIR
-from src.publish.subscribers import signup_link
+from src.publish.subscribers import signup_form
 
 BRANCH = "gh-pages"
 TEMPLATE = Path(__file__).with_name("locked.html")
@@ -58,8 +59,8 @@ def lock(page: str, password: str) -> str:
     }
     content = json.dumps(locked | {"iterations": ITERATIONS})
     page = TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", content)
-    page = page.replace("__SIGNUP__", signup_link())
-    return page.replace("__IMPRINT__", f"<p>{imprint_link()}</p>")
+    page = page.replace("__SIGNUP__", signup_form())
+    return page.replace("__IMPRINT__", f"<p>{legal_links()}</p>")
 
 
 def git(folder: Path, *arguments: str) -> str:
@@ -112,7 +113,7 @@ def deploy(password: str, site_dir: Path = SITE_DIR, remote: str = "") -> int:
         folder = Path(name)
         for page in pages:
             content = page.read_text(encoding="utf-8")
-            if page.name != IMPRINT:  # the only page everyone must be able to read
+            if page.name not in (IMPRINT, PRIVACY):  # everyone must be able to read these
                 content = lock(content, password)
             (folder / page.name).write_text(content, encoding="utf-8")
         (folder / ".nojekyll").touch()

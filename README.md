@@ -223,17 +223,23 @@ systemctl --user disable --now global-risk-daily.timer   # switch off
 
 ### Sign-up on the website
 
-A "Subscribe" button in the header, also on the password page, lets readers sign up themselves.
-The website is static, so the button opens a form hosted by Brevo. Brevo stores the address in
-a contact list, and every daily run sends to `recipients.txt` plus this list.
+An email field in the header, also on the password page, lets readers sign up themselves.
+The website is static, so the field sends the address to a form hosted by Brevo, which answers
+in a new tab. Brevo stores the address in a contact list, and every daily run sends to
+`recipients.txt` plus this list.
 
 1. In Brevo, create a contact list and a sign-up form for it. Choose **double opt-in**
-   (confirmation by email), otherwise anyone can sign up other people.
+   (confirmation by email), otherwise anyone can sign up other people. The email address must
+   be the only required field, and the form must not use a captcha: the field on the website
+   cannot answer one.
 2. Create an API key in Brevo. If Brevo blocks unknown IP addresses for API keys, switch this
    off: the servers of GitHub change their address with every run.
-3. Set `SIGNUP_URL` (public link of the form), `BREVO_API_KEY` and `BREVO_LIST_ID` in `.env`.
+3. Set `SIGNUP_URL` (public link of the form, `https://….sibforms.com/serve/…`), `BREVO_API_KEY` and `BREVO_LIST_ID` in `.env`.
 4. For the run on GitHub, repeat `uv run --env-file .env python -m src.server setup`.
-   The button appears the next time the website is published.
+   The field appears the next time the website is published.
+
+Set the `IMPRINT_*` values as well, so that the privacy policy is published with the field. Its
+text is in `src/publish/privacy.py`; keep it in line with your Brevo settings.
 
 New subscribers get their first issue with the next daily run. If someone unsubscribes by
 reply, block the contact in Brevo; blocked contacts get nothing, even if they are in
@@ -331,7 +337,7 @@ Environment variables in `.env`:
 | `SMTP_FROM` | Sender address, if it differs from the SMTP login (for example with Brevo) |
 | `GEMINI_API_KEY`, `STATE_KEY` | Only for the [daily run on GitHub](#daily-run-without-your-computer) |
 | `SITE_PASSWORD` | Optional, publishes the [encrypted website](#website-for-selected-people); at least 16 characters |
-| `IMPRINT_NAME`, `IMPRINT_STREET`, `IMPRINT_CITY`, `IMPRINT_EMAIL` | Legal notice (Impressum), public without a password; appears only if all four are set |
+| `IMPRINT_NAME`, `IMPRINT_STREET`, `IMPRINT_CITY`, `IMPRINT_EMAIL` | Legal notice (Impressum) and privacy policy (Datenschutzerklärung), public without a password; they appear only if all four are set |
 | `SIGNUP_URL`, `BREVO_API_KEY`, `BREVO_LIST_ID` | Optional, all three together: [sign-up on the website](#sign-up-on-the-website) |
 | `SITE_URL` | Optional public address of the website, links the name in the email to the start page and adds "View in browser" |
 

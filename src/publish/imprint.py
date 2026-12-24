@@ -4,6 +4,8 @@ import logging
 import os
 from html import escape
 
+from src.publish.privacy import FILE_NAME as PRIVACY
+
 FILE_NAME = "impressum.html"
 SETTINGS = ("IMPRINT_NAME", "IMPRINT_STREET", "IMPRINT_CITY", "IMPRINT_EMAIL")
 
@@ -19,13 +21,16 @@ def imprint_from_environment() -> dict[str, str] | None:
     return None if missing else values
 
 
-def imprint_link(site_url: str = "", style: str = "") -> str:
-    """Return the link for a footer, or nothing without an imprint."""
+def legal_links(site_url: str = "", style: str = "") -> str:
+    """Return the links for a footer, or nothing without an imprint."""
     if not imprint_from_environment():
         return ""
-    address = f"{site_url.rstrip('/')}/{FILE_NAME}" if site_url else FILE_NAME
+    base = f"{site_url.rstrip('/')}/" if site_url else ""
     attribute = f' style="{style}"' if style else ""
-    return f'<a href="{escape(address)}"{attribute}>Impressum</a>'
+    return " &middot; ".join(
+        f'<a href="{escape(base + file)}"{attribute}>{label}</a>'
+        for file, label in ((FILE_NAME, "Impressum"), (PRIVACY, "Datenschutz"))
+    )
 
 
 def imprint_content(details: dict[str, str]) -> str:

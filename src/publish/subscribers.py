@@ -1,7 +1,8 @@
 """Readers who signed up on the website; Brevo stores their addresses in a contact list.
 
-The website is static and cannot save anything itself. Its button opens a sign-up form
-hosted by Brevo, and before each issue the current list is read through the Brevo API.
+The website is static and cannot save anything itself. Its sign-up field sends the address
+to a form hosted by Brevo, and before each issue the current list is read through the
+Brevo API.
 """
 
 import os
@@ -25,14 +26,25 @@ class SubscriberError(ValueError):
     """The list was not read; messages never contain addresses or the key."""
 
 
-def signup_link() -> str:
-    """Return the button for the header, or nothing without a sign-up form."""
+def signup_form() -> str:
+    """Return the email field for the header, or nothing without a form at Brevo.
+
+    Brevo answers in a new tab. EMAIL is the field of the Brevo form; email_address_check
+    is its trap for bots and must stay empty.
+    """
     url = os.getenv("SIGNUP_URL", "").strip()
     if not url.startswith("https://"):
         return ""
     return (
-        f'<a class="signup" href="{escape(url)}" target="_blank" '
-        'rel="noopener noreferrer">Subscribe</a>'
+        f'<form class="signup" action="{escape(url)}" method="post" target="_blank" '
+        'rel="noopener noreferrer">'
+        '<input type="email" name="EMAIL" required autocomplete="email" '
+        'placeholder="Your email address" '
+        'aria-label="Email address for the daily newsletter">'
+        '<input type="text" name="email_address_check" value="" hidden '
+        'tabindex="-1" autocomplete="off" aria-hidden="true">'
+        '<input type="hidden" name="locale" value="en">'
+        '<button title="Get the newsletter by email every day">Subscribe</button></form>'
     )
 
 

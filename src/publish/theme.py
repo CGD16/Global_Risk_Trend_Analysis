@@ -6,7 +6,7 @@ variables. For the website these colours are replaced by variables with two sets
 
 import re
 
-from src.publish.subscribers import signup_link
+from src.publish.subscribers import signup_form
 
 # Defined here because render.py imports this module.
 FONT_STACK = (
@@ -66,9 +66,12 @@ header.site a{{color:#c9d8ec;text-decoration:none}} header.site a:hover{{color:#
 header.site a:focus-visible{{outline:2px solid #62b0ff;outline-offset:3px}}
 header.site .name{{font-size:19px;font-weight:bold;color:#fff}} header.site .name:hover{{text-decoration:none}} header.site .name span{{color:#62b0ff}}
 header.site nav{{display:flex;flex-wrap:wrap;gap:6px 24px;font-size:15px}} header.site .theme{{margin-left:auto}}
-header.site .signup{{margin-left:auto;padding:5px 16px;border-radius:16px;background:#fff;color:#0b1f3a;font-size:14px;font-weight:bold;white-space:nowrap}}
-header.site .signup:hover{{background:#c9d8ec;color:#0b1f3a;text-decoration:none}} header.site .signup+.theme{{margin-left:-16px}}
-@media(max-width:700px){{header.site>div{{column-gap:10px}} header.site nav{{order:3;width:100%}} header.site .signup+.theme{{margin-left:0}}}}
+.signup{{display:flex;margin-left:auto}} .signup input,.signup button{{box-sizing:border-box;height:32px;font:inherit;font-size:14px;border:1px solid #8fa6c6}}
+.signup input{{width:180px;min-width:0;padding:0 6px 0 14px;border-right:0;border-radius:16px 0 0 16px;background:#fff;color:#16202e}} .signup input::placeholder{{color:#566172;opacity:1}}
+.signup button{{padding:0 14px;border-radius:0 16px 16px 0;background:#005eb8;color:#fff;font-weight:bold;cursor:pointer}} .signup button:hover{{background:#004a92}}
+.signup :focus-visible{{outline:2px solid #62b0ff;outline-offset:2px}} header.site .signup+.theme{{margin-left:-16px}}
+@media(max-width:1100px){{header.site .signup{{order:3;width:100%;margin:0}} .signup input{{flex:0 1 280px}} header.site .signup+.theme{{margin-left:auto}} html{{scroll-padding-top:124px}}}}
+@media(max-width:700px){{header.site>div{{column-gap:10px}} header.site nav{{order:2;width:100%}} .signup input{{flex:1;font-size:16px}} html{{scroll-padding-top:164px}}}}
 .theme{{font:inherit;font-size:14px;font-weight:normal;color:#c9d8ec;background:none;border:1px solid #4a5f80;border-radius:16px;padding:4px 13px;cursor:pointer;white-space:nowrap}}
 .theme:hover{{color:#fff;border-color:#c9d8ec}} .theme:focus-visible{{outline:2px solid #62b0ff;outline-offset:2px}}
 </style>
@@ -82,7 +85,7 @@ def site_header(brand: str, links: list[tuple[str, str]]) -> str:
     return f"""<header class="site"><div>
 <a class="name" href="index.html"><span>&#9650;</span> {brand}</a>
 <nav aria-label="Main">{items}</nav>
-{signup_link()}<button type="button" class="theme" hidden>Dark mode</button></div></header>"""
+{signup_form()}<button type="button" class="theme" hidden>Dark mode</button></div></header>"""
 
 
 SCRIPT = """<script>
