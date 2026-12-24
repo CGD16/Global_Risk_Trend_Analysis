@@ -1,0 +1,110 @@
+name: Daily briefing
+
+# The logs of a public repository are public: never print settings, addresses or texts here.
+on:
+  schedule:
+    # Before 5:00, because GitHub can start scheduled runs late.
+    - cron: "37 3 * * *"
+      timezone: "Europe/Berlin"
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "check: trial run that publishes and sends nothing"
+        type: choice
+        options: [check, daily, welcome]
+        default: check
+
+permissions:
+  contents: write # branches gh-pages and state
+  pages: write
+
+concurrency:
+  group: briefing
+
+env:
+  TASK: ${{ inputs.task || 'daily' }}
+  TZ: Europe/Berlin
+  LLM_PROVIDER: gemini
+  GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+  GEMINI_RPM: ${{ vars.GEMINI_RPM }}
+
+jobs:
+  briefing:
+    # The schedule stays off until the variable is set, so that two computers never send.
+    if: github.event_name != 'schedule' || vars.SEND_DAILY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: false
+      - run: uv sync --locked --no-dev
+
+      - name: Trial run
+        if: env.TASK == 'check'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+        run: uv run --no-dev python -m src.daily
+
+      - name: Load history
+        if: env.TASK != 'check'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+          RECIPIENTS: ${{ secrets.RECIPIENTS }}
+        run: |
+          gh auth setup-git
+          uv run --no-dev python -m src.publish.state load
+          printf '%s\n' "$RECIPIENTS" > recipients.txt
+
+      - name: Create briefing and publish website
+        if: env.TASK == 'daily'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+        run: uv run --no-dev python -m src.daily
+
+      - name: Build website # not started by pushes from a workflow
+        if: env.TASK == 'daily'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --silent -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+
+      - name: Save briefing
+        if: env.TASK == 'daily'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: uv run --no-dev python -m src.publish.state save
+
+      - name: Send newsletter
+        id: send
+        if: env.TASK != 'check'
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          SITE_URL: ${{ secrets.SITE_URL }}
+        run: |
+          if [ "$TASK" = welcome ]; then
+            uv run --no-dev python -m src.publish.welcome
+          else
+            # Uses the briefing created above.
+            uv run --no-dev python -m src.daily --send --send-at 05:00
+          fi
+
+      - name: Save delivery log # also after a failure, so that nobody gets an issue twice
+        if: always() && steps.send.outcome != 'skipped'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: uv run --no-dev python -m src.publish.state save

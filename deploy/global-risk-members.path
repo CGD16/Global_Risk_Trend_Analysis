@@ -1,0 +1,8 @@
+[Unit]
+Description=Global Risk Trends: watch recipients.txt for the server
+
+[Path]
+PathChanged=__PROJECT__/recipients.txt
+
+[Install]
+WantedBy=default.target

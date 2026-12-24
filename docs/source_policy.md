@@ -40,6 +40,20 @@ Data-Mining untersagt oder in der `robots.txt` KI-Bots wie ClaudeBot sperrt.
 | ScienceDaily | Untersagt den Aufbau von Datenbanken aus den Inhalten |
 | Japan Times, Euractiv, ReliefWeb | Nutzungsbedingungen nicht automatisch abrufbar |
 
+## Auswertung mit Gemini
+
+Beim Lauf auf GitHub Actions gehen Titel, Anreißer und Artikeltexte (höchstens 4000 Zeichen
+je Quelle) an Google. Lokal bleiben sie auf dem eigenen Rechner.
+
+- Laut den [Bedingungen der Gemini API](https://aistudio.google.com/docs/terms) (Stand
+  23.03.2026) gelten für Personen im Europäischen Wirtschaftsraum auch im kostenlosen Tarif die
+  Datenregeln des bezahlten Tarifs: keine Nutzung zur Verbesserung der Produkte.
+- Wer Nutzern im Europäischen Wirtschaftsraum einen „API Client“ bereitstellt, darf nur den
+  bezahlten Tarif verwenden. Die Leser bekommen hier nur fertige Texte und bedienen Gemini
+  nicht. Ob das genügt, ist rechtlich nicht geprüft.
+- Für die Quellen wurde nicht einzeln geklärt, ob die Weitergabe an einen KI-Dienst erlaubt
+  ist. Offen ist das vor allem bei „nur privat“ und bei unauffindbaren Bedingungen.
+
 ## Versand
 
 Der Newsletter enthält eigene Zusammenfassungen mit Links, keine Artikeltexte oder Bilder.

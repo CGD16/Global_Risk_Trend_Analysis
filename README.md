@@ -239,6 +239,55 @@ fails, the newsletter is sent anyway.
 Give the password to your readers personally. To shut someone out, change `SITE_PASSWORD` and
 publish again; pages that were copied before stay readable with the old password.
 
+## Daily run without your computer
+
+GitHub Actions can do the daily run, so that your computer may be off. Standard runners are free
+for public repositories. They have no graphics card, so Gemini replaces the local model
+there: **the article texts are sent to Google.** Locally nothing changes; Gemini is only used
+with `LLM_PROVIDER=gemini`.
+
+1. Create an API key in [Google AI Studio](https://aistudio.google.com/apikey). Its
+   [rate limits](https://aistudio.google.com/rate-limit) must allow roughly 200 requests a day.
+2. Add `GEMINI_API_KEY` and `STATE_KEY` (at least 32 random characters) to `.env`.
+   `SITE_PASSWORD` and the mail settings are needed as well.
+3. Commit and push `.github/workflows/daily.yml` to the default branch.
+4. Store the settings and recipients as encrypted GitHub secrets, then start a trial run that
+   publishes and sends nothing:
+
+   ```bash
+   uv run --env-file .env python -m src.server setup
+   gh workflow run daily.yml -f task=check
+   ```
+
+5. If the trial run is good, upload the history and let the server take over. Switch off the
+   local units first, otherwise everyone gets two emails:
+
+   ```bash
+   systemctl --user disable --now global-risk-daily.timer global-risk-welcome.path
+   uv run --env-file .env python -m src.publish.state save
+   gh variable set SEND_DAILY --body true
+   for f in members.service members.path; do
+     sed "s|__PROJECT__|$PWD|; s|__UV__|$(command -v uv)|" deploy/global-risk-$f \
+       > ~/.config/systemd/user/global-risk-$f
+   done
+   systemctl --user daemon-reload
+   systemctl --user enable --now global-risk-members.path
+   ```
+
+You still edit `recipients.txt` on your computer. After saving, the list is sent to the
+server, which welcomes new members.
+
+The news history and the delivery log are kept in the branch `state`, encrypted with
+`STATE_KEY`. Get a copy with `uv run --env-file .env python -m src.publish.state load`.
+Keep `STATE_KEY` in a safe place and do not give it to readers; the history is lost without it.
+
+GitHub can start scheduled runs late, so the run begins at 3:37. It may also switch off the
+schedule after 60 days without activity in the repository. Optional repository variables:
+`GEMINI_MODEL` and `GEMINI_RPM` (requests per minute, default 10).
+
+To go back: `gh variable set SEND_DAILY --body false`, load the history, disable
+`global-risk-members.path` and enable the two local units again.
+
 ## Configuration
 
 Environment variables in `.env`:
@@ -250,6 +299,7 @@ Environment variables in `.env`:
 | `LLM_BACKEND_docker`, `LLM_BASE_URL_docker`, `LLM_MODEL_3060` | Docker Model Runner |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Required for sending; the default port is 465 |
 | `SMTP_FROM` | Sender address, if it differs from the SMTP login (for example with Brevo) |
+| `GEMINI_API_KEY`, `STATE_KEY` | Only for the [daily run on GitHub](#daily-run-without-your-computer) |
 | `SITE_PASSWORD` | Optional, publishes the [encrypted website](#website-for-selected-people); at least 16 characters |
 | `SITE_URL` | Optional public address of the website, links the name in the email to the start page and adds "View in browser" |
 
@@ -297,11 +347,12 @@ web and are independent of the daily briefing and its source list. Invalid reque
 ```text
 src/
 ├── daily.py             # Daily run: collect, score, publish, send
+├── server.py            # Settings and members for the run on GitHub
 ├── agents/              # taxonomy_agent, news_agent, eval_agent, research_agent
 ├── publish/             # Page and email layout, website, email delivery
 ├── tools/               # RSS, Tavily, article pages, WEF report
 ├── schemas/             # Validated data structures
-├── llm/client.py        # Connection to the local model
+├── llm/client.py        # Connection to the local model or Gemini
 └── api/                 # FastAPI application and routes
 data/                    # Taxonomy, news sources, scoring rubric
 prompts/                 # Instructions for the model

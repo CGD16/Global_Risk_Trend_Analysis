@@ -61,7 +61,7 @@ def git(folder: Path, *arguments: str) -> str:
     """Run git without the settings from .env and without asking for input."""
     environment = {
         name: os.environ[name]
-        for name in ("PATH", "HOME", "SSH_AUTH_SOCK")
+        for name in ("PATH", "HOME", "SSH_AUTH_SOCK", "GH_TOKEN")
         if name in os.environ
     } | {"GIT_TERMINAL_PROMPT": "0", "GIT_SSH_COMMAND": "ssh -o BatchMode=yes"}
     try:
@@ -82,6 +82,20 @@ def git(folder: Path, *arguments: str) -> str:
     return result.stdout.strip()
 
 
+def push_folder(folder: Path, branch: str, remote: str, message: str) -> None:
+    """Replace the branch by one commit without history that holds only this folder."""
+    git(folder, "init", "--quiet", f"--initial-branch={branch}")
+    git(folder, "add", "--all")
+    git(
+        folder,
+        *("-c", "user.name=Global Risk Trends"),
+        *("-c", "user.email=noreply@users.noreply.github.com"),
+        *("-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"),
+        *("commit", "--quiet", "--message", message),
+    )
+    git(folder, "push", "--quiet", "--force", remote, f"{branch}:{branch}")
+
+
 def deploy(password: str, site_dir: Path = SITE_DIR, remote: str = "") -> int:
     """Replace the published website by the encrypted pages; return their number."""
     pages = sorted(site_dir.glob("*.html"))
@@ -94,17 +108,7 @@ def deploy(password: str, site_dir: Path = SITE_DIR, remote: str = "") -> int:
             content = lock(page.read_text(encoding="utf-8"), password)
             (folder / page.name).write_text(content, encoding="utf-8")
         (folder / ".nojekyll").touch()
-        git(folder, "init", "--quiet", f"--initial-branch={BRANCH}")
-        git(folder, "add", "--all")
-        git(
-            folder,
-            *("-c", "user.name=Global Risk Trends"),
-            *("-c", "user.email=noreply@users.noreply.github.com"),
-            *("-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"),
-            *("commit", "--quiet", "--message", "Update website"),
-        )
-        # One commit without history: the branch holds only the current pages.
-        git(folder, "push", "--quiet", "--force", remote, f"{BRANCH}:{BRANCH}")
+        push_folder(folder, BRANCH, remote, "Update website")
     return len(pages)
 
 
