@@ -10,6 +10,7 @@ import argparse
 import os
 import subprocess
 
+from src.publish.imprint import SETTINGS
 from src.publish.mailer import RECIPIENTS_PATH, load_recipients
 from src.publish.site import ROOT
 from src.publish.welcome import wait_until_saved
@@ -19,6 +20,7 @@ SECRETS = (
     "GEMINI_API_KEY", "TAVILY_API_KEY", "SITE_PASSWORD", "STATE_KEY",
     "SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM", "SITE_URL",
 )  # fmt: skip
+OPTIONAL = SETTINGS  # legal notice
 
 
 class ServerError(Exception):
@@ -54,6 +56,7 @@ def setup() -> int:
     values = {name: os.getenv(name, "").strip() for name in SECRETS}
     if missing := [name for name, value in values.items() if not value]:
         raise ServerError(f"Missing in .env: {', '.join(missing)}")
+    values |= {name: value for name in OPTIONAL if (value := os.getenv(name, "").strip())}
     for name, value in values.items():
         gh("secret", "set", name, value=value)
     return upload_recipients()

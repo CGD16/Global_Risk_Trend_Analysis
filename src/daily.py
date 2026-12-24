@@ -53,7 +53,7 @@ def upload_site() -> None:
     """Publish the encrypted website if configured; a failure never stops the newsletter."""
     try:
         if password := password_from_environment():
-            logger.info("Website: %d encrypted pages published", deploy(password))
+            logger.info("Website: %d pages published", deploy(password))
     except DeployError as exc:
         logger.error("Website not published: %s", exc)
 

@@ -7,6 +7,12 @@ from datetime import date
 from html import escape
 from pathlib import Path
 
+from src.publish.imprint import (
+    FILE_NAME,
+    imprint_content,
+    imprint_from_environment,
+    imprint_link,
+)
 from src.publish.render import (
     ACCENT,
     BACKGROUND,
@@ -122,7 +128,20 @@ def render_index(days: list[tuple[date, Ranking]], history: History = ()) -> str
 <section class="band"><div class="wrap hero"><div><h1>What changed the world's risks today</h1>
 <p class="intro">One briefing per day, sorted into the five risk categories of the WEF Global Risks Report. Every story is confirmed by at least two independent sources.</p></div>{render_top(history)}</div></section>
 <main>{content}</main>
-<footer><p>Produced automatically with AI from public news sources. This is an independent project and not affiliated with the World Economic Forum.</p></footer>
+<footer><p>Produced automatically with AI from public news sources. This is an independent project and not affiliated with the World Economic Forum.</p><p>{imprint_link()}</p></footer>
+</body></html>
+""")
+
+
+def render_imprint(details: dict[str, str]) -> str:
+    return themed(f"""<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{BRAND}: Impressum</title>
+<style>{STYLE} main.imprint{{margin:0 auto;padding-top:44px;padding-bottom:60px}} .imprint h1{{margin:0;font-size:34px}} .imprint h2{{margin:28px 0 6px;font-size:20px}} .imprint p{{margin:0;max-width:70ch}} .imprint a{{color:{ACCENT}}}</style></head><body>
+{site_header(BRAND, [("index.html", "All briefings")])}
+<main class="imprint">{imprint_content(details)}</main>
 </body></html>
 """)
 
@@ -137,6 +156,10 @@ def build_site(news_dir: Path = NEWS_DIR, site_dir: Path = SITE_DIR) -> int:
     (site_dir / "index.html").write_text(
         render_index(days, load_standings(news_dir)), encoding="utf-8"
     )
+    if details := imprint_from_environment():
+        (site_dir / FILE_NAME).write_text(render_imprint(details), encoding="utf-8")
+    else:
+        (site_dir / FILE_NAME).unlink(missing_ok=True)
     return len(days)
 
 

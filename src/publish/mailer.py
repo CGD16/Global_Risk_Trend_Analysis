@@ -91,7 +91,7 @@ def build_message(
     message["To"] = formataddr((name, address))
     message["Message-ID"] = make_msgid(domain=config.from_address.split("@")[-1])
     message["List-Unsubscribe"] = f"<mailto:{config.from_address}?subject=unsubscribe>"
-    message.set_content(render_text(ranking, day, name))
+    message.set_content(render_text(ranking, day, name, config.site_url))
     message.add_alternative(
         render_page(ranking, day, name, email=True, site_url=config.site_url),
         subtype="html",

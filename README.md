@@ -312,6 +312,7 @@ Environment variables in `.env`:
 | `SMTP_FROM` | Sender address, if it differs from the SMTP login (for example with Brevo) |
 | `GEMINI_API_KEY`, `STATE_KEY` | Only for the [daily run on GitHub](#daily-run-without-your-computer) |
 | `SITE_PASSWORD` | Optional, publishes the [encrypted website](#website-for-selected-people); at least 16 characters |
+| `IMPRINT_NAME`, `IMPRINT_STREET`, `IMPRINT_CITY`, `IMPRINT_EMAIL` | Legal notice (Impressum), public without a password; appears only if all four are set |
 | `SITE_URL` | Optional public address of the website, links the name in the email to the start page and adds "View in browser" |
 
 `OPENAI_API_KEY` and `NEWS_API_KEY` in `.env_example` are not used at present.

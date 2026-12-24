@@ -17,6 +17,8 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
+from src.publish.imprint import FILE_NAME as IMPRINT
+from src.publish.imprint import imprint_link
 from src.publish.site import ROOT, SITE_DIR
 
 BRANCH = "gh-pages"
@@ -54,7 +56,8 @@ def lock(page: str, password: str) -> str:
         for name, value in (("salt", salt), ("iv", iv), ("data", data))
     }
     content = json.dumps(locked | {"iterations": ITERATIONS})
-    return TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", content)
+    page = TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", content)
+    return page.replace("__IMPRINT__", f"<p>{imprint_link()}</p>")
 
 
 def git(folder: Path, *arguments: str) -> str:
@@ -98,7 +101,7 @@ def push_folder(folder: Path, branch: str, remote: str, message: str) -> None:
 
 
 def deploy(password: str, site_dir: Path = SITE_DIR, remote: str = "") -> int:
-    """Replace the published website by the encrypted pages; return their number."""
+    """Replace the published website; return the number of pages."""
     pages = sorted(site_dir.glob("*.html"))
     if site_dir / "index.html" not in pages:
         raise DeployError("The website has not been built yet")
@@ -106,7 +109,9 @@ def deploy(password: str, site_dir: Path = SITE_DIR, remote: str = "") -> int:
     with tempfile.TemporaryDirectory() as name:
         folder = Path(name)
         for page in pages:
-            content = lock(page.read_text(encoding="utf-8"), password)
+            content = page.read_text(encoding="utf-8")
+            if page.name != IMPRINT:  # the only page everyone must be able to read
+                content = lock(content, password)
             (folder / page.name).write_text(content, encoding="utf-8")
         (folder / ".nojekyll").touch()
         push_folder(folder, BRANCH, remote, "Update website")
@@ -118,7 +123,7 @@ def main() -> None:
         password = password_from_environment()
         if not password:
             raise DeployError("Missing in .env: SITE_PASSWORD")
-        print(f"{deploy(password)} encrypted pages sent to GitHub Pages")
+        print(f"{deploy(password)} pages sent to GitHub Pages")
     except DeployError as exc:
         raise SystemExit(f"Upload failed: {exc}") from None
 

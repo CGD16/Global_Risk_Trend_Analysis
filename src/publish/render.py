@@ -8,6 +8,7 @@ import re
 from datetime import date
 from html import escape
 
+from src.publish.imprint import FILE_NAME, imprint_from_environment, imprint_link
 from src.publish.theme import FONT_STACK, site_header, themed
 from src.schemas.ranking import RankedArticle, Ranking
 
@@ -221,6 +222,7 @@ def render_page(
 <td style="{FONT}font-size:19px;font-weight:bold;color:#ffffff;">{brand}</td>
 <td align="right" style="{MUTED}">{top}</td></tr></table></td></tr></table>"""
         contact = "Found a mistake or want to unsubscribe? Just reply to this email."
+        legal = imprint_link(home, "color:#566172;") if home else ""
     else:
         header = site_header(
             BRAND,
@@ -230,6 +232,7 @@ def render_page(
             ],
         )
         contact = "Found a mistake? Please reply to the newsletter email."
+        legal = imprint_link(style="color:#566172;")
     page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -242,13 +245,15 @@ a:focus-visible{{outline:2px solid {ACCENT};outline-offset:2px}}</style></head>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:720px;text-align:left;"><tr><td>
 {_body(ranking, day, name)}
 <p style="{MUTED}margin:0 0 10px;">{FOOTER}</p>
-<p style="{MUTED}margin:0;">{contact}</p>
+<p style="{MUTED}margin:0;">{contact} {legal}</p>
 </td></tr></table></td></tr></table></body></html>
 """
     return page if email else themed(page)
 
 
-def render_text(ranking: Ranking, day: date, name: str = "") -> str:
+def render_text(
+    ranking: Ranking, day: date, name: str = "", site_url: str = ""
+) -> str:
     """Plain-text version for email programs that do not show HTML."""
     lines = [
         f"{BRAND}: {long_date(day)}",
@@ -276,4 +281,6 @@ def render_text(ranking: Ranking, day: date, name: str = "") -> str:
         FOOTER,
         "Found a mistake or want to unsubscribe? Just reply to this email.",
     ]
+    if site_url and imprint_from_environment():
+        lines.append(f"Impressum: {site_url.rstrip('/')}/{FILE_NAME}")
     return "\n".join(lines) + "\n"
