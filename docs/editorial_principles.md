@@ -5,7 +5,7 @@ Der Newsletter wird automatisch erstellt. Diese Regeln gelten für jede Meldung.
 | Grundsatz | Umsetzung |
 | --- | --- |
 | Wahrhaftigkeit und Sorgfalt | Eine Meldung erscheint nur, wenn ihre Kernaussage von zwei unabhängigen Quellen gestützt wird. Übernommene Agenturtexte zählen nicht als zweite Quelle. Jeder Satz wird in einem zweiten Durchgang gegen die Quellentexte geprüft. Zahlen müssen wörtlich in der Quelle stehen. |
-| Aktualität | Nur Artikel der letzten 24 Stunden mit eindeutigem Veröffentlichungszeitpunkt. |
+| Aktualität | Nur Artikel der letzten 24 Stunden mit eindeutigem Veröffentlichungszeitpunkt. Ausnahme: Fehlte einer Meldung am Vortag nur die zweite Quelle, darf ihr höchstens 48 Stunden alter Artikel zusammen mit einem neuen Artikel verwendet werden. |
 | Lesbarkeit der Quellen | Nur deutsch- oder englischsprachige Ausgaben, damit alle Leser die Originale prüfen können. |
 | Keine Duplikate | Berichte über dasselbe Ereignis werden zu einer Meldung zusammengefasst, auch über Kategorien hinweg. |
 | Belege | Jeder Satz trägt die Nummern seiner Quellen. Aussagen mit nur einer Quelle sind als `confirmed: false` gekennzeichnet. |

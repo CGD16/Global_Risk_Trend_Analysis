@@ -59,6 +59,10 @@ but never published.
 
 If two sources still cannot be found, the category stays below three; nothing is made up.
 
+**Open events.** If an event only lacked a second source, the next run compares it with the new
+articles, up to five events per category. This costs no search. It is published only if a new
+article confirms it and the older one can still be read.
+
 **Risk table and charts.** The start page ranks all 33 risks and shows how many places each one
 gained or lost. The reader chooses the comparison (day, week, month, year) and the view: table,
 rank over time, comparison with the ranks of the WEF report, heatmap or the five categories.
@@ -68,7 +72,11 @@ the actual risk. The history is read from `dist/news/`, which is not in Git. Bac
 up, or save it encrypted with `src.publish.state` as described
 [below](#daily-run-without-your-computer).
 
-**Boundaries.** Only articles of the last 24 hours with a clear publication time, only English
+**Search.** `search.html` lists the stories of all issues and filters them by risk, category and
+words in the headline, risk or source. The risk named below each headline leads there.
+
+**Boundaries.** Only articles of the last 24 hours with a clear publication time (48 hours for the
+first source of an open event), only English
 and German editions, and every event only once, even if it fits two categories.
 
 **Fact check.** A second pass compares the headline and every sentence with the source texts.

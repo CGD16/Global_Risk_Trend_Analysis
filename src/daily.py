@@ -9,13 +9,13 @@ import argparse
 import logging
 import smtplib
 import time
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from openai import OpenAIError
 
 from src.agents.eval_agent import rank
-from src.agents.news_agent import scout_news
+from src.agents.news_agent import load_previous, scout_news
 from src.publish.deploy import DeployError, deploy, password_from_environment
 from src.publish.mailer import MailConfig, load_recipients, send_newsletter
 from src.publish.render import selected
@@ -34,7 +34,10 @@ def create_ranking(folder: Path, day: str) -> Ranking:
         logger.info("Using the existing briefing of %s", day)
         return Ranking.model_validate_json(path.read_text(encoding="utf-8"))
     folder.mkdir(parents=True, exist_ok=True)
-    report = scout_news(TavilySearchTool.from_environment())
+    report = scout_news(
+        TavilySearchTool.from_environment(),
+        previous=load_previous(folder, date.fromisoformat(day)),
+    )
     (folder / f"{day}.json").write_text(
         report.model_dump_json(indent=2) + "\n", encoding="utf-8"
     )

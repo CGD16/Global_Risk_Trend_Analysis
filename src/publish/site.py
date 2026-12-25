@@ -23,11 +23,13 @@ from src.publish.render import (
     CATEGORY_COLORS,
     HEADER,
     INK,
+    SEARCH,
     SURFACE,
     long_date,
     render_page,
     selected,
 )
+from src.publish.search import render_search
 from src.publish.standings import (
     TREND_STYLE,
     History,
@@ -120,6 +122,8 @@ def render_index(days: list[tuple[date, Ranking]], history: History = ()) -> str
         links.append(("#earlier", "Earlier briefings"))
         earlier = "\n".join(tiles[1:])
         content += f'<h2 class="part" id="earlier">Earlier briefings</h2><ul class="grid">{earlier}</ul>'
+    if days:
+        links.append((SEARCH, "Search"))
     return themed(f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -160,6 +164,7 @@ def build_site(news_dir: Path = NEWS_DIR, site_dir: Path = SITE_DIR) -> int:
     (site_dir / "index.html").write_text(
         render_index(days, load_standings(news_dir)), encoding="utf-8"
     )
+    (site_dir / SEARCH).write_text(render_search(days), encoding="utf-8")
     if details := imprint_from_environment():
         for file, title, content in (
             (FILE_NAME, "Impressum", imprint_content(details)),

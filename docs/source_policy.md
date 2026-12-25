@@ -15,6 +15,12 @@ Data-Mining untersagt oder in der `robots.txt` KI-Bots wie ClaudeBot sperrt.
 | RFE/RL | Weiterverwendung mit Quellenangabe erlaubt, KI-Training verboten. Vom US-Staat finanziert. |
 | Global Voices | Creative Commons, Namensnennung und Link nötig. |
 | Mongabay | CC BY-ND 4.0: keine bearbeiteten Fassungen der Texte. |
+| netzpolitik.org | CC BY-NC-SA 4.0: Namensnennung, nicht kommerziell. Geprüft am 25.12.2026. |
+| Europäische Kommission, auch digital-strategy.ec.europa.eu und european-union.europa.eu | CC BY 4.0, Quellenangabe nötig. Primärquelle. Zählt als eine Quelle. Geprüft am 25.12.2026. |
+| Europäisches Parlament | Weiterverwendung laut Rechtshinweis mit Quellenangabe und Link grundsätzlich erlaubt (nur über eine Suchmaschine gelesen, die Seite sperrt automatische Abrufe). Deshalb meist nur Anreißer aus dem Feed. Geprüft am 25.12.2026. |
+| The Hacker News, SecurityWeek | Keine KI-Sperre gefunden, Nutzungsbedingungen nicht auffindbar, „All rights reserved“. Auf Wunsch der Redaktion aufgenommen. Noch zu klären. |
+| Destatis | Weiterverwendung mit Quellenangabe erlaubt, auch gewerblich. Primärquelle. Geprüft am 25.12.2026. |
+| FTC | Werk der US-Regierung, gemeinfrei. Primärquelle. Geprüft am 25.12.2026. |
 | CISA, Federal Reserve, ECB, Bank of England, WTO, BIS | Amtliche Primärquellen. |
 | Grist | Keine KI-Klausel gefunden. RSS nur für private, nicht kommerzielle Nutzung. |
 | Inside Climate News | CC BY-NC-ND. Keine automatische Übernahme ganzer Texte, nur eigene Zusammenfassungen mit Link. |
@@ -38,7 +44,24 @@ Data-Mining untersagt oder in der `robots.txt` KI-Bots wie ClaudeBot sperrt.
 | CNBC, TechCrunch, Nikkei Asia, Politico Europe | Sperren KI-Bots |
 | Politico (USA) | `robots.txt` nicht abrufbar (403) |
 | ScienceDaily | Untersagt den Aufbau von Datenbanken aus den Inhalten |
+| heise, t3n, The Register, BleepingComputer, Rest of World, Semafor, The Hill, ORF, swissinfo, RNZ, ABC Australia, CBC, The Hindu, Sky News, UPI, CS Monitor, OCCRP, Moscow Times, Yonhap, Oilprice, Neowin, The Conversation | Sperren KI-Bots in der `robots.txt` (geprüft am 25.12.2026) |
+| artificialintelligenceact.eu | Sperrt KI-Bots in der `robots.txt`, der Feed ist leer (geprüft am 25.12.2026) |
+| Golem | Vorbehalt nach § 44b UrhG im Impressum |
+| South China Morning Post | Untersagt automatischen Zugriff und Text- und Data-Mining |
+| KFF Health News, CalMatters, Infosecurity Magazine, CNA, Fortune | Untersagen automatischen Zugriff |
 | Japan Times, Euractiv, ReliefWeb | Nutzungsbedingungen nicht automatisch abrufbar |
+
+## Offen
+
+Technisch nutzbar und keine KI-Sperre gefunden, aber auch keine Erlaubnis. Nicht verwendet, bis
+die Nutzung geklärt ist (geprüft am 25.12.2026).
+
+| Quelle | Befund |
+| --- | --- |
+| The Decoder | Nachdruck nur mit Zustimmung, keine KI-Klausel gefunden |
+| Security Affairs, Help Net Security | „All rights reserved“ oder Copyright-Hinweis, keine Nutzungsbedingungen gefunden |
+| Meduza, MercoPress, Notes from Poland | Copyright-Hinweis, keine Nutzungsbedingungen gefunden |
+| Ukrinform, Agência Brasil | Staatliche Agenturen, Bedingungen für die Weiterverwendung nicht gefunden |
 
 ## Auswertung mit Gemini
 

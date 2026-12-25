@@ -13,7 +13,7 @@ import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from itertools import batched
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -60,11 +60,12 @@ BATCH_SIZE = 25
 MAX_ARTICLES_PER_CATEGORY = 80
 MAX_SOURCES_PER_EVENT = 5
 MAX_CANDIDATES = 10  # loaded articles compared with one event
+MAX_FOLLOW_UPS = 5  # open events of the previous day compared per category
 MAX_SOURCE_CHARS = 4000
 
 # Opinion and paid content are kept apart from news; videos have no usable text.
 NOT_NEWS = re.compile(
-    r"/(opinions?|commentisfree|kommentare?|meinung|sponsored|advertorial|paid|partner-content|videos?|podcasts?)\b",
+    r"/(opinions?|commentisfree|kommentare?|meinung|sponsored|advertorial|paid|partner-content|expert-insights|videos?|podcasts?)\b",
     re.IGNORECASE,
 )
 
@@ -91,6 +92,8 @@ BROAD_SEARCH: dict[Category, str] = {
 }
 
 Sources = dict[str, dict]
+Group = tuple[str, list[Article]]
+ONE_SOURCE = "Only one independent source"
 
 
 @dataclass
@@ -104,6 +107,7 @@ class Run:
     articles: list[Article]
     searches_left: int
     used: set[str] = field(default_factory=set)  # URLs that already belong to an event
+    open_events: list[UnconfirmedEvent] = field(default_factory=list)  # previous day
 
     def search(self, query: str, sources: Sources | None = None) -> list[Article]:
         if self.searches_left <= 0:
@@ -414,6 +418,72 @@ def find_second_source(headline: str, known: list[Article], run: Run) -> list[Ar
     return add_matches(headline, known, found)
 
 
+def load_previous(folder: Path, day: date) -> NewsReport | None:
+    """Return the report of the day before, or None if there is none that can be read."""
+    path = folder / f"{day - timedelta(days=1)}.json"
+    try:
+        return NewsReport.model_validate_json(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError) as exc:
+        logger.warning("Previous report not used (%s)", type(exc).__name__)
+        return None
+
+
+def open_events(previous: NewsReport | None, run: Run) -> list[UnconfirmedEvent]:
+    """Return events of the previous day that only lacked a second source."""
+    if not previous:
+        return []
+    earliest = run.start - timedelta(hours=24)
+    return [
+        event
+        for event in previous.unconfirmed
+        if event.reason == ONE_SOURCE
+        and all(
+            s.source_name in run.sources and earliest <= s.published_at <= run.end
+            for s in event.sources
+        )
+    ]
+
+
+def follow_up(category: Category, run: Run) -> list[tuple[UnconfirmedEvent, Group]]:
+    """Compare open events of the previous day with the articles of today; needs no search."""
+    result = []
+    compared = 0
+    for event in run.open_events:
+        if event.category != category or compared >= MAX_FOLLOW_UPS:
+            continue
+        # The report keeps no article titles. The headline was written by the model, so it
+        # must not pass as the title of a source.
+        known = [
+            Article(
+                title="",
+                url=s.url,
+                publisher=s.source_name,
+                published_at=s.published_at,
+            )
+            for s in event.sources
+        ]
+        candidates = [
+            a
+            for a in related(event.headline, known, run.articles)
+            if a.url not in run.used
+        ]
+        if not candidates:
+            continue
+        compared += 1
+        try:
+            matches = add_matches(event.headline, known, candidates)[len(known) :]
+        except (InvalidModelOutput, OpenAIError) as exc:
+            logger.warning("Open event skipped (%s)", type(exc).__name__)
+            continue
+        # Without its text, the older article cannot prove anything.
+        older = [a for a in with_full_text(known) if a.text] if matches else []
+        if older:
+            result.append((event, (event.headline, older + matches)))
+    return result
+
+
 def write_checked_summary(
     headline: str, articles: list[Article]
 ) -> tuple[str | None, list[Fact], list[RemovedSentence]]:
@@ -500,17 +570,12 @@ def cite(facts: list[Fact], articles: list[Article]) -> str:
 
 # --- Pipeline ---
 
-ONE_SOURCE = "Only one independent source"
-
 
 def _sources(articles: list[Article]) -> list[Source]:
     return [
         Source(source_name=a.publisher, url=a.url, published_at=a.published_at)
         for a in articles
     ]
-
-
-Group = tuple[str, list[Article]]
 
 
 def confirm(
@@ -611,6 +676,13 @@ def process_category(
 
     # Step 1: precise. Compare with all loaded articles first, which costs no search.
     single = attempt(groups_of(run.articles), search=False)
+    # Events that lacked a second source yesterday may have one today.
+    for event, group in follow_up(category, run):
+        subcategories |= {a.url: event.subcategory for a in group[1]}
+        before = len(events)
+        attempt([group], search=False)
+        if len(events) > before:
+            logger.info("%s: open event of the previous day confirmed", category)
     searched: list[Group] = []
     lookups = 0
     # The two most important open events are always looked up, more only if needed. Two
@@ -655,6 +727,7 @@ def scout_news(
     tool: SearchTool,
     categories: list[Category] | None = None,
     now: datetime | None = None,
+    previous: NewsReport | None = None,
 ) -> NewsReport:
     end = now or datetime.now(UTC)
     start = end - timedelta(hours=24)
@@ -671,6 +744,7 @@ def scout_news(
         -(-len(items) // RISKS_PER_SEARCH) for items in taxonomy.categories.values()
     )
     run = Run(tool, sources, start, end, articles, MAX_SEARCHES - first_searches)
+    run.open_events = open_events(previous, run)
     classified = classify(articles, taxonomy)
     report.coverage = count_coverage(classified)
     report.publishers = dict(counts)
@@ -704,7 +778,11 @@ def main() -> None:
     )
     logging.getLogger("httpx").setLevel(logging.WARNING)
     try:
-        report = scout_news(TavilySearchTool.from_environment(), args.categories)
+        report = scout_news(
+            TavilySearchTool.from_environment(),
+            args.categories,
+            previous=load_previous(OUTPUT_DIR, datetime.now().date()),
+        )
     except (ValueError, SearchToolError, OpenAIError) as exc:
         raise SystemExit(
             f"News collection failed: {type(exc).__name__}: {exc}"

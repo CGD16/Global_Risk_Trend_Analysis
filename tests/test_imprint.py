@@ -34,7 +34,7 @@ def test_only_the_legal_pages_are_public(folders, monkeypatch):
         monkeypatch.setenv(name, value)
     site.build_site(news, out)
     subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
-    assert deploy.deploy("correct-horse-battery", out, str(remote)) == 4
+    assert deploy.deploy("correct-horse-battery", out, str(remote)) == 5
 
     def published(name):
         command = ["git", "--git-dir", str(remote), "show", f"gh-pages:{name}"]
@@ -47,7 +47,7 @@ def test_only_the_legal_pages_are_public(folders, monkeypatch):
     policy = published("datenschutz.html")
     assert "Art. 15 DSGVO" in policy and "Erika &lt;Muster&gt;" in policy
     assert "erika@example.org" in policy
-    for name in ("index.html", "2026-12-23.html"):
+    for name in ("index.html", "2026-12-23.html", "search.html"):
         assert "Secret story" not in published(name)
         assert 'href="impressum.html"' in published(name)
         assert 'href="datenschutz.html"' in published(name)

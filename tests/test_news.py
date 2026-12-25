@@ -317,3 +317,93 @@ def test_vague_quantities_are_not_used_in_headlines(monkeypatch):
         [([1, 2], [], "none"), ([1, 2], [], "none")],
     )
     assert title == "Quake killed 20"
+
+
+def open_report(reason=news_agent.ONE_SOURCE, hours=30, publisher="AP"):
+    source = {
+        "source_name": publisher,
+        "url": "https://apnews.com/article/old-1",
+        "published_at": NOW - timedelta(hours=hours),
+    }
+    return news_agent.NewsReport(
+        window_start=START - timedelta(hours=24),
+        window_end=START,
+        events=[],
+        unconfirmed=[
+            {
+                "category": "Environmental",
+                "subcategory": "Pollution (air, soil, water, etc.)",
+                "headline": "Quake hits Lima in Peru",
+                "reason": reason,
+                "sources": [source],
+            }
+        ],
+    )
+
+
+def follow(monkeypatch, previous, text="20 killed", ids=(1,), title="Lima: Beben in Peru"):
+    run = news_agent.Run(None, SOURCES, START, NOW, [article("BBC", "20 dead", title=title)], 0)
+    run.open_events = news_agent.open_events(previous, run)
+    monkeypatch.setattr(news_agent, "fetch_text", lambda url: text)
+    monkeypatch.setattr(news_agent, "_ask", lambda *a: news_agent.Matches(ids=list(ids)))
+    return news_agent.follow_up("Environmental", run)
+
+
+def test_open_event_of_yesterday_gets_its_second_source(monkeypatch):
+    ((event, (headline, members)),) = follow(monkeypatch, open_report())
+    assert headline == event.headline == "Quake hits Lima in Peru"
+    assert [(a.publisher, a.text) for a in members] == [("AP", "20 killed"), ("BBC", "20 dead")]
+    assert members[0].title == ""  # our own headline is no evidence
+
+
+@pytest.mark.parametrize(
+    ("report", "change"),
+    [
+        ({"reason": "Check failed"}, {}),
+        ({"hours": 49}, {}),  # older than the day before
+        ({"publisher": "Removed source"}, {}),
+        ({}, {"text": ""}),  # the older article cannot be read any more
+        ({}, {"ids": ()}),
+        ({}, {"title": "Storm in Texas"}),
+    ],
+)
+def test_other_open_events_are_not_used(monkeypatch, report, change):
+    assert follow(monkeypatch, open_report(**report), **change) == []
+
+
+def test_confirmed_open_event_is_published(monkeypatch, tmp_path):
+    previous = open_report()
+    previous.unconfirmed[0].headline = "Quake hits X, BBC reports"
+    monkeypatch.setattr(news_agent, "related", lambda h, known, articles, **k: [
+        a for a in articles if a.publisher not in {x.publisher for x in known}
+    ])  # fmt: skip
+    original = news_agent.scout_news
+    monkeypatch.setattr(
+        news_agent, "scout_news", lambda *a: original(*a, previous=previous)
+    )
+    fetched = []
+    original_follow = news_agent.follow_up
+
+    def follow_up(*args):
+        monkeypatch.setattr(
+            news_agent, "fetch_text", lambda url: fetched.append(url) or "At least 20 killed"
+        )
+        return original_follow(*args)
+
+    monkeypatch.setattr(news_agent, "follow_up", follow_up)
+    report, _ = run_pipeline(monkeypatch, tmp_path, [], [1])
+    assert "https://apnews.com/article/old-1" in fetched
+    (event,) = report.events
+    assert event.subcategory == "Pollution (air, soil, water, etc.)"
+    assert {s.source_name for s in event.sources} == {"AP", "BBC"}
+    assert report.unconfirmed == []
+
+
+def test_previous_report_is_optional(tmp_path):
+    day = NOW.date()
+    assert news_agent.load_previous(tmp_path, day) is None
+    path = tmp_path / "2026-12-22.json"
+    path.write_text("{broken")
+    assert news_agent.load_previous(tmp_path, day) is None
+    path.write_text(open_report().model_dump_json())
+    assert len(news_agent.load_previous(tmp_path, day).unconfirmed) == 1

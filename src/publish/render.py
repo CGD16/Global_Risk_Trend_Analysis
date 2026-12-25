@@ -10,6 +10,7 @@ from datetime import date
 from functools import lru_cache
 from html import escape
 from pathlib import Path
+from urllib.parse import urlencode
 
 from src.publish.imprint import FILE_NAME, imprint_from_environment, legal_links
 from src.publish.privacy import FILE_NAME as PRIVACY
@@ -17,6 +18,7 @@ from src.publish.theme import FONT_STACK, site_header, themed
 from src.schemas.ranking import RankedArticle, Ranking
 
 BRAND = "Global Risk Trends"
+SEARCH = "search.html"
 # Category colours as printed in the WEF Global Risks Report 2026. They are used for areas
 # only: orange text on white would be too hard to read.
 CATEGORY_COLORS = {
@@ -49,6 +51,16 @@ WEF_RANKS_PATH = Path(__file__).resolve().parents[2] / "data" / "wef_ranks_2026.
 def wef_ranks() -> dict[str, dict]:
     """Short names and ranks as printed in the report (figure 10)."""
     return json.loads(WEF_RANKS_PATH.read_text(encoding="utf-8"))
+
+
+def story_anchor(position: int) -> str:
+    """The id of a story on the page of its day, counted in the order of selected()."""
+    return f"story-{position + 1}"
+
+
+def search_query(article: RankedArticle) -> str:
+    """The part after # that shows all stories about the same risk on the search page."""
+    return urlencode({"risk": risk_name(article.subcategory)})
 
 
 def risk_name(risk: str) -> str:
@@ -142,7 +154,7 @@ def _score_bars(article: RankedArticle) -> str:
     )
 
 
-def _story(article: RankedArticle, full: bool) -> str:
+def _story(article: RankedArticle, full: bool, anchor: str, search: bool) -> str:
     sentences = split_summary(article.summary)
     shown = sentences if full else sentences[:CATEGORY_SENTENCES]
     # Paragraphs of up to three sentences are easier to read than one block.
@@ -156,9 +168,12 @@ def _story(article: RankedArticle, full: bool) -> str:
         for i in range(0, len(shown), size)
     )
     count = len(article.sources)
+    risk = escape(risk_name(article.subcategory))
+    if search:
+        risk = f'<a href="{SEARCH}#{search_query(article)}" style="color:#566172;">{risk}</a>'
     return f"""
-<h3 style="{FONT}font-size:24px;line-height:1.25;letter-spacing:-0.01em;color:{INK};margin:14px 0 6px;">{escape(article.headline)}</h3>
-<p style="{MUTED}margin:0 0 12px;">&#9650; Risk score {article.total_score}/100 &middot; {escape(article.category)} &middot; {escape(risk_name(article.subcategory))} &middot; {count} independent sources</p>
+<h3 id="{anchor}" style="{FONT}font-size:24px;line-height:1.25;letter-spacing:-0.01em;color:{INK};margin:14px 0 6px;">{escape(article.headline)}</h3>
+<p style="{MUTED}margin:0 0 12px;">&#9650; Risk score {article.total_score}/100 &middot; {escape(article.category)} &middot; {risk} &middot; {count} independent sources</p>
 {_score_bars(article) if full else ""}{paragraphs}{_sources(article)}{_button(article)}"""
 
 
@@ -184,22 +199,28 @@ def _summary(
     return text
 
 
-def _body(ranking: Ranking, day: date, name: str) -> str:
+def _body(ranking: Ranking, day: date, name: str, search: bool) -> str:
     articles = selected(ranking)
+    anchors = {id(a): story_anchor(i) for i, a in enumerate(articles)}
     top, rest = articles[0], articles[1:]
     by_category = {c: [a for a in rest if a.category == c] for c in CATEGORIES}
     boxes = _box(
         f"Summary: {long_date(day)}", _summary(top, by_category, name), "summary"
     )
     boxes += _box(
-        "Top News", _story(top, full=True), "top-news", CATEGORY_COLORS[top.category]
+        "Top News",
+        _story(top, True, anchors[id(top)], search),
+        "top-news",
+        CATEGORY_COLORS[top.category],
     )
     for category, items in by_category.items():
         if items:
             divider = (
                 '<div style="border-top:1px solid #e1e7ef;margin:22px 0 0;"></div>'
             )
-            content = divider.join(_story(a, full=False) for a in items)
+            content = divider.join(
+                _story(a, False, anchors[id(a)], search) for a in items
+            )
         else:
             reason = (
                 "Today's top story is from this category, see Top News."
@@ -245,6 +266,7 @@ def render_page(
             [
                 ("index.html", "All briefings"),
                 ("index.html#trends", "Risks and charts"),
+                (SEARCH, "Search"),
             ],
         )
         contact = "Found a mistake? Please reply to the newsletter email."
@@ -259,7 +281,7 @@ a:focus-visible{{outline:2px solid {ACCENT};outline-offset:2px}}</style></head>
 {header}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:{BACKGROUND};"><tr><td align="center" class="page" style="padding:28px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:720px;text-align:left;"><tr><td>
-{_body(ranking, day, name)}
+{_body(ranking, day, name, search=not email)}
 <p style="{MUTED}margin:0 0 10px;">{FOOTER}</p>
 <p style="{MUTED}margin:0;">{contact} {legal}</p>
 </td></tr></table></td></tr></table></body></html>
