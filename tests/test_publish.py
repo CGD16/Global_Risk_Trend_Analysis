@@ -282,3 +282,13 @@ def test_text_version_contains_sources():
     assert "[2] UN News: https://b.example/2" in render_text(
         ranking(story("Top story")), DAY
     )
+
+
+def test_stories_name_their_subcategory():
+    item = story("Flood", category="Environmental")
+    item.subcategory = "Extreme weather events (floods, heatwaves, etc.)"
+    page = render_page(ranking(item), DAY, email=True)
+    assert "Environmental &middot; Extreme weather events &middot; 2 independent" in page
+    assert "Risk score 60/100 | Extreme weather events\n" in render_text(
+        ranking(item), DAY
+    )

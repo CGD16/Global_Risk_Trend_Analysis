@@ -4,9 +4,12 @@ The same boxes are used for the web page and the email, so the markup is limited
 tables and inline styles, which email programs support.
 """
 
+import json
 import re
 from datetime import date
+from functools import lru_cache
 from html import escape
+from pathlib import Path
 
 from src.publish.imprint import FILE_NAME, imprint_from_environment, legal_links
 from src.publish.privacy import FILE_NAME as PRIVACY
@@ -39,6 +42,18 @@ CRITERIA = (
     ("source_reliability", "Sources", 20),
 )
 CATEGORY_SENTENCES = 4
+WEF_RANKS_PATH = Path(__file__).resolve().parents[2] / "data" / "wef_ranks_2026.json"
+
+
+@lru_cache
+def wef_ranks() -> dict[str, dict]:
+    """Short names and ranks as printed in the report (figure 10)."""
+    return json.loads(WEF_RANKS_PATH.read_text(encoding="utf-8"))
+
+
+def risk_name(risk: str) -> str:
+    """Short name of a subcategory, without the examples in brackets."""
+    return wef_ranks().get(risk, {}).get("short", risk)
 
 
 def selected(ranking: Ranking) -> list[RankedArticle]:
@@ -143,7 +158,7 @@ def _story(article: RankedArticle, full: bool) -> str:
     count = len(article.sources)
     return f"""
 <h3 style="{FONT}font-size:24px;line-height:1.25;letter-spacing:-0.01em;color:{INK};margin:14px 0 6px;">{escape(article.headline)}</h3>
-<p style="{MUTED}margin:0 0 12px;">&#9650; Risk score {article.total_score}/100 &middot; {escape(article.category)} &middot; {count} independent sources</p>
+<p style="{MUTED}margin:0 0 12px;">&#9650; Risk score {article.total_score}/100 &middot; {escape(article.category)} &middot; {escape(risk_name(article.subcategory))} &middot; {count} independent sources</p>
 {_score_bars(article) if full else ""}{paragraphs}{_sources(article)}{_button(article)}"""
 
 
@@ -267,7 +282,7 @@ def render_text(
         shown = sentences if index == 0 else sentences[:CATEGORY_SENTENCES]
         lines += [
             "",
-            f"{title} | Risk score {article.total_score}/100",
+            f"{title} | Risk score {article.total_score}/100 | {risk_name(article.subcategory)}",
             article.headline,
             "",
         ]

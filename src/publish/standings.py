@@ -8,7 +8,6 @@ Points (0-100) are the average of two values:
 import json
 from dataclasses import dataclass
 from datetime import date, timedelta
-from functools import lru_cache
 from html import escape
 from pathlib import Path
 
@@ -19,6 +18,7 @@ from src.publish.render import (
     INK,
     SURFACE,
     long_date,
+    wef_ranks,
 )
 from src.publish.theme import FONT_STACK
 from src.schemas.news import NewsReport
@@ -29,7 +29,6 @@ TOP_ROWS = 8
 # Comparison of the latest table: distance in days and accepted deviation.
 PERIODS = {"day": (1, 0), "week": (7, 1), "month": (30, 3), "year": (365, 7)}
 SCRIPT_PATH = Path(__file__).with_name("trends.js")
-WEF_RANKS_PATH = Path(__file__).resolve().parents[2] / "data" / "wef_ranks_2026.json"
 
 VIEWS = {
     "table": "Table",
@@ -142,12 +141,6 @@ def changes(history: History, period: str) -> tuple[date, dict[str, int]] | None
     return day, {s.risk: before[s.risk] - s.rank for s in table}
 
 
-@lru_cache
-def _wef_ranks() -> dict[str, dict]:
-    """Short names and ranks as printed in the report (figure 10)."""
-    return json.loads(WEF_RANKS_PATH.read_text(encoding="utf-8"))
-
-
 def _move(change: int) -> str:
     if change == 0:
         return '<span class="same" aria-label="unchanged">&ndash;</span>'
@@ -159,7 +152,7 @@ def _move(change: int) -> str:
 def _name(row: Standing) -> str:
     return (
         f'<i style="background:{CATEGORY_COLORS[row.category]}" role="img"'
-        f' aria-label="{row.category}:"></i>{escape(_wef_ranks()[row.risk]["short"])}'
+        f' aria-label="{row.category}:"></i>{escape(wef_ranks()[row.risk]["short"])}'
     )
 
 
@@ -215,7 +208,7 @@ def render_top(history: History) -> str:
 
 def chart_data(history: History) -> str:
     """Return the JSON for trends.js, safe to embed in a script element."""
-    ranks = _wef_ranks()
+    ranks = wef_ranks()
     risks = [
         {"name": item.subcategory, "category": category, **ranks[item.subcategory]}
         for category, items in load_taxonomy().categories.items()
