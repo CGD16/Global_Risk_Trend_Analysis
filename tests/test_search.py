@@ -22,7 +22,7 @@ def test_story_line_leads_to_an_existing_filter():
     query = re.search(r'search\.html#([^"]*)"[^>]*>Extreme weather events</a>', page)[1]
     (value,) = parse_qs(query)["risk"]
     assert value == "Extreme weather events"
-    assert f'<option value="{value}">' in search.render_search([(DAY, day)])
+    assert f'name="risk" value="{value}">' in search.render_search([(DAY, day)])
     assert "search.html" not in render_page(
         day, DAY, email=True
     )  # emails have no search
@@ -37,7 +37,7 @@ def test_search_lists_all_selected_stories_of_all_days():
     page = search.render_search(days)
     assert page.count("<li data-category=") == 3 and "Hidden" not in page
     assert "</i>Environmental <small>2</small>" in page
-    assert "Extreme weather events (2)" in page
+    assert "Extreme weather events <small>2</small>" in page
     # Every result leads to a place that exists on the page of its day.
     for day, items in days:
         targets = re.findall(rf'href="{day}\.html#(story-\d+)">\s*<b>([^<]+)', page)

@@ -46,9 +46,21 @@ i{{flex:none;display:inline-block;width:10px;height:10px;border-radius:50%}}
 .field input:focus-visible,.chips input:focus-visible+span{{outline:3px solid #62b0ff;outline-offset:3px}}
 .bar{{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:26px 0 0}}
 #count{{margin:0 auto 0 0;font-size:20px;font-weight:bold;letter-spacing:-.01em}}
-.bar select,.bar button{{height:40px;font:15px {FONT_STACK};border-radius:20px;border:1px solid #c3ccd8;background:{SURFACE};color:{INK};padding:0 14px;max-width:100%;cursor:pointer}}
-.bar select{{appearance:none;padding-right:38px;background-image:linear-gradient(45deg,transparent 50%,#566172 50%),linear-gradient(-45deg,transparent 50%,#566172 50%);background-size:6px 6px;background-repeat:no-repeat;background-position:right 21px top 17px,right 15px top 17px}}
-.bar button:hover,.bar select:hover{{border-color:{ACCENT}}}
+.bar button{{height:40px;font:15px {FONT_STACK};border-radius:20px;border:1px solid #c3ccd8;background:{SURFACE};color:{INK};padding:0 16px;cursor:pointer}}
+.bar button:hover,#open[aria-expanded=true]{{border-color:{ACCENT}}}
+.menu{{position:relative;width:340px;max-width:100%}}
+#open{{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}}
+#chosen{{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+#open svg{{flex:none;width:14px;height:14px;fill:none;stroke:#566172;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}}
+#open[aria-expanded=true] svg{{transform:rotate(180deg)}}
+#risks{{position:absolute;z-index:3;right:0;top:48px;width:420px;max-width:calc(100vw - 40px);max-height:min(460px,65vh);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#c3ccd8 transparent;margin:0;padding:8px;background:{SURFACE};border:1px solid #c3ccd8;border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.28)}}
+#risks p{{display:flex;align-items:center;gap:8px;margin:12px 12px 4px;font-size:13px;font-weight:bold;color:#566172}}
+#risks label{{position:relative;display:block;cursor:pointer}} #risks input{{position:absolute;opacity:0}}
+#risks span{{display:flex;justify-content:space-between;gap:16px;padding:8px 12px;border-radius:10px;font-size:15px;line-height:1.4}}
+#risks small{{font-size:13px;line-height:21px;color:#566172;font-variant-numeric:tabular-nums}}
+#risks label:hover span{{background:#f2f5fa}}
+#risks input:checked+span{{background:{ACCENT};color:#fff}} #risks input:checked+span small{{color:#fff}}
+#risks input:focus-visible+span{{outline:2px solid #62b0ff;outline-offset:-2px}}
 .day h2{{font-size:15px;font-weight:bold;color:#566172;margin:32px 0 10px}}
 .day ul{{list-style:none;margin:0;padding:0;background:{SURFACE};border-radius:16px;overflow:hidden}}
 .day li+li{{border-top:1px solid #e1e7ef}}
@@ -62,7 +74,7 @@ i{{flex:none;display:inline-block;width:10px;height:10px;border-radius:50%}}
 .score small{{display:block;font-size:12px;font-weight:normal;color:#566172;margin-top:3px}}
 #none{{background:{SURFACE};border-radius:16px;padding:36px 24px;margin:32px 0 0;text-align:center;color:#566172}}
 footer{{font-size:14px;color:#566172;padding-top:36px;padding-bottom:44px}}
-@media(max-width:600px){{.band{{padding:32px 0 26px}} .day a{{padding:16px;column-gap:14px}} .day b{{font-size:17px}} .bar select{{width:100%;order:3}}}}
+@media(max-width:600px){{.band{{padding:32px 0 26px}} .day a{{padding:16px;column-gap:14px}} .day b{{font-size:17px}} .menu{{width:100%;order:3}} #risks{{width:100%}}}}
 @media(prefers-reduced-motion:reduce){{*{{transition:none !important}}}}
 """
 
@@ -98,15 +110,22 @@ def _chips(articles: list[RankedArticle]) -> str:
 def _risks(articles: list[RankedArticle]) -> str:
     """The risks that have stories, grouped by category."""
     risks = Counter((a.category, risk_name(a.subcategory)) for a in articles)
-    result = '<option value="">All risks</option>'
+    result = """<label><input type="radio" name="risk" value="" checked><span>All risks</span></label>"""
     for category in CATEGORIES:
         options = ""
         for (group, name), count in sorted(risks.items()):
             if group == category:
                 label = escape(name, quote=True)
-                options += f'<option value="{label}">{label} ({count})</option>'
+                options += (
+                    f'<label><input type="radio" name="risk" value="{label}">'
+                    f"<span>{label} <small>{count}</small></span></label>"
+                )
         if options:
-            result += f'<optgroup label="{category}">{options}</optgroup>'
+            result += (
+                f'<div role="group" aria-label="{category}" data-category="{category}">'
+                f'<p aria-hidden="true"><i style="background:{CATEGORY_COLORS[category]}"></i>'
+                f"{category}</p>{options}</div>"
+            )
     return result
 
 
@@ -126,7 +145,8 @@ def render_search(days: list[tuple[date, Ranking]]) -> str:
 <fieldset class="chips" aria-label="Category">{_chips(articles)}</fieldset></div></div></section>
 <main><div class="bar" id="bar" hidden><p id="count" role="status"></p>
 <button type="reset" id="clear">Clear filters</button>
-<select name="risk" aria-label="Risk">{_risks(articles)}</select></div>
+<div class="menu"><button type="button" id="open" aria-expanded="false" aria-controls="risks" aria-label="Risk: All risks"><span id="chosen">All risks</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></button>
+<fieldset id="risks" aria-label="Risk" hidden>{_risks(articles)}</fieldset></div></div>
 <div id="stories">{results}</div>
 <p id="none" hidden>No story fits. Try fewer words or another risk.</p></main></form>
 <footer><p>{legal_links()}</p></footer>
