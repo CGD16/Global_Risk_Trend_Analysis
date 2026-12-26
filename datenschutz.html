@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Global Risk Trends: Datenschutzerklärung</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+main,footer,.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.band{background:var(--header);color:#fff;padding:56px 0 112px}
+h1{font-size:clamp(32px,5.2vw,52px);line-height:1.08;letter-spacing:-.025em;max-width:19ch;margin:0 0 16px;text-wrap:balance}
+.intro{max-width:60ch;color:#c9d8ec;margin:0}
+main{margin-top:-64px}
+@media(min-width:900px){.hero{display:grid;grid-template-columns:1fr 440px;gap:48px;align-items:start}}
+.top{background:var(--surface);color:var(--ink);border-radius:16px;padding:18px 22px 16px;margin:0}
+@media(max-width:899px){.top{margin-top:32px}}
+.top h2{font-size:17px;margin:0 0 8px} .top a{font-size:14px;color:var(--link)}
+
+.risks{width:100%;border-collapse:collapse;font-size:14px;line-height:1.35}
+.risks th{font-size:12px;font-weight:normal;color:var(--muted);text-align:right;padding:4px 0 6px 10px}
+.risks td{border-top:1px solid var(--line);padding:7px 0 7px 10px;text-align:right;font-variant-numeric:tabular-nums}
+.risks th:first-child,.risks td:first-child{padding-left:0;text-align:left;width:26px}
+.risks .risk{text-align:left}
+.risks i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.up{color:var(--up)}.down{color:var(--down)}.same{color:var(--muted)}.risks .move{white-space:nowrap}
+
+.vs-row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.lead{max-width:65ch;margin:0 0 20px} .date{margin:0 0 6px;font-size:14px;color:var(--muted)}
+.card{background:var(--surface);border:2px solid var(--accent);border-radius:16px;padding:22px 26px;margin:0 0 24px}
+.scroll{overflow-x:auto} [hidden]{display:none!important}
+#controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;margin:0 0 14px;font-size:15px}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px} legend{font-size:14px;color:var(--muted);padding:0 0 6px}
+fieldset input{position:absolute;opacity:0} fieldset label{position:relative;cursor:pointer}
+fieldset span{display:block;padding:7px 15px;border-radius:20px;background:var(--surface);border:1px solid var(--border)}
+fieldset input:checked+span{background:var(--accent);border-color:var(--accent);color:#fff}
+fieldset input:focus-visible+span{outline:3px solid var(--accent);outline-offset:2px}
+select{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--ink)}
+#legend{font-size:14px;margin:0 0 10px} #legend span{display:inline-block;margin-right:16px} #legend svg{vertical-align:-3px;margin-right:4px}
+#chart svg{display:block;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif} #chart .series{transition:opacity .15s} #chart .cell:hover{stroke:var(--ink);stroke-width:1.5}
+#tip{position:fixed;z-index:5;pointer-events:none;background:var(--header);border:1px solid var(--border);color:#fff;font-size:13px;line-height:1.45;padding:8px 12px;border-radius:8px;max-width:300px}
+.note{font-size:14px;color:var(--muted);max-width:75ch;margin:0 0 40px}
+.card .risks{font-size:15px} @media(max-width:600px){.card{padding:16px 14px}}
+
+main h2.part,#trends>h2{font-size:clamp(24px,3vw,32px);line-height:1.2;letter-spacing:-.02em;margin:52px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px;list-style:none;margin:0;padding:0}
+.tile{display:flex;flex-direction:column;height:100%;background:var(--surface);border:2px solid var(--accent);border-radius:16px;padding:24px 26px;color:inherit;text-decoration:none}
+.tile:hover h2{color:var(--link)}
+.tile:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.tile time{font-size:14px;color:var(--muted)}
+.tile h2{font-size:22px;line-height:1.25;letter-spacing:-.01em;margin:8px 0 14px;text-wrap:balance}
+.tile ul{list-style:none;margin:0 0 18px;padding:0;font-size:16px;line-height:1.45;color:var(--ink-soft)}
+.tile li{position:relative;padding:9px 0 9px 23px;border-top:1px solid var(--line)}
+.tile li i{position:absolute;left:0;top:15px;width:11px;height:11px;border-radius:50%}
+.meta{margin-top:auto;font-size:14px;color:var(--muted)} .meta b{color:var(--link)}
+.cat{display:inline-block;margin:6px 14px 0 0;white-space:nowrap} .cat i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+@media(min-width:760px){.latest{grid-column:1/-1} .latest .tile{padding:32px 36px} .latest h2{font-size:32px;max-width:32ch}}
+footer{color:var(--muted);font-size:14px;padding-top:40px;padding-bottom:44px} footer p{max-width:75ch}
+ main.imprint{margin:0 auto;padding-top:44px;padding-bottom:60px} .imprint h1{margin:0;font-size:34px} .imprint h2{margin:28px 0 6px;font-size:20px} .imprint p{margin:0 0 12px;max-width:70ch} .imprint a{color:var(--link)}</style><style>
+:root{color-scheme:light;--bg:#edf1f7;--surface:#ffffff;--header:#0b1f3a;--ink:#16202e;--ink-soft:#3c4858;--muted:#566172;--line:#e1e7ef;--border:#c3ccd8;--soft:#f2f5fa;--track:#d5deea;--accent:#005eb8;--up:#007a45;--down:#c4261d;--economic:#0a81c4;--environmental:#008550;--geopolitical:#e87e23;--societal:#e63229;--technological:#922372;--link:#005eb8;--heat1:#dcebf8;--heat2:#b3d3ef;--heat3:#7fb3e0;--heat4:#4790cc;--heat5:#1c6bb0;--heat6:#0b447c;}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0d1626;--surface:#15233a;--header:#08101d;--ink:#e6ecf5;--ink-soft:#c4cfdf;--muted:#9fb0c7;--line:#26374f;--border:#3d516e;--soft:#1c2d48;--track:#2d4160;--accent:#2a72c8;--up:#4cc38a;--down:#ff8a80;--economic:#2f8fd6;--environmental:#17965f;--geopolitical:#cc8a1f;--societal:#e5484d;--technological:#b65ac0;--link:#7db8f5;--heat1:#1d3a5e;--heat2:#24507f;--heat3:#2f6ba6;--heat4:#4a8ccb;--heat5:#7fb3e6;--heat6:#c2ddf7;}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0d1626;--surface:#15233a;--header:#08101d;--ink:#e6ecf5;--ink-soft:#c4cfdf;--muted:#9fb0c7;--line:#26374f;--border:#3d516e;--soft:#1c2d48;--track:#2d4160;--accent:#2a72c8;--up:#4cc38a;--down:#ff8a80;--economic:#2f8fd6;--environmental:#17965f;--geopolitical:#cc8a1f;--societal:#e5484d;--technological:#b65ac0;--link:#7db8f5;--heat1:#1d3a5e;--heat2:#24507f;--heat3:#2f6ba6;--heat4:#4a8ccb;--heat5:#7fb3e6;--heat6:#c2ddf7;}
+html{scroll-padding-top:84px}
+header.site{position:sticky;top:0;z-index:4;background:#0b1f3a;border-bottom:1px solid #2b4468;font:16px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+header.site>div{display:flex;align-items:center;flex-wrap:wrap;gap:8px 28px;max-width:1120px;margin:0 auto;padding:14px 20px}
+header.site a{color:#c9d8ec;text-decoration:none} header.site a:hover{color:#fff;text-decoration:underline}
+header.site a:focus-visible{outline:2px solid #62b0ff;outline-offset:3px}
+header.site .name{font-size:19px;font-weight:bold;color:#fff} header.site .name:hover{text-decoration:none} header.site .name span{color:#62b0ff}
+header.site nav{display:flex;flex-wrap:wrap;gap:6px 24px;font-size:15px} header.site .theme{margin-left:auto}
+.signup{display:flex;margin-left:auto} .signup input,.signup button{box-sizing:border-box;height:32px;font:inherit;font-size:14px;border:1px solid #8fa6c6}
+.signup input{width:180px;min-width:0;padding:0 6px 0 14px;border-right:0;border-radius:16px 0 0 16px;background:#fff;color:#16202e} .signup input::placeholder{color:#566172;opacity:1}
+.signup button{padding:0 14px;border-radius:0 16px 16px 0;background:#005eb8;color:#fff;font-weight:bold;cursor:pointer} .signup button:hover{background:#004a92}
+.signup :focus-visible{outline:2px solid #62b0ff;outline-offset:2px} header.site .signup+.theme{margin-left:-16px}
+@media(max-width:1100px){header.site .signup{order:3;width:100%;margin:0} .signup input{flex:0 1 280px} header.site .signup+.theme{margin-left:auto} html{scroll-padding-top:124px}}
+@media(max-width:700px){header.site>div{column-gap:10px} header.site nav{order:2;width:100%} .signup input{flex:1;font-size:16px} html{scroll-padding-top:164px}}
+.theme{font:inherit;font-size:14px;font-weight:normal;color:#c9d8ec;background:none;border:1px solid #4a5f80;border-radius:16px;padding:4px 13px;cursor:pointer;white-space:nowrap}
+.theme:hover{color:#fff;border-color:#c9d8ec} .theme:focus-visible{outline:2px solid #62b0ff;outline-offset:2px}
+</style>
+<script>{let t=new URLSearchParams(location.search).get("theme");try{t=t||localStorage.getItem("theme")}catch{}if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}</script>
+</head><body>
+<header class="site"><div>
+<a class="name" href="index.html"><span>&#9650;</span> Global Risk Trends</a>
+<nav aria-label="Main"><a href="index.html">All briefings</a></nav>
+<button type="button" class="theme" hidden>Dark mode</button></div></header>
+<main class="imprint"><h1>Datenschutzerklärung</h1>
+<h2>Verantwortlich</h2><p>ChangGeng Drewes<br>Hartmannstraße 129<br>91058 Erlangen<br>E-Mail: <a href="mailto:changgeng.drewes@gmail.com">changgeng.drewes@gmail.com</a></p>
+<h2>Besuch der Website</h2>
+<p>Die Website liegt bei GitHub Pages, einem Dienst der GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA. Beim Aufruf verarbeitet GitHub technisch notwendige Daten, insbesondere Ihre IP-Adresse, den Zeitpunkt, die aufgerufene Seite und Angaben zum Browser, um die Seiten auszuliefern und den Dienst zu schützen. Ich selbst erhalte diese Zugriffsdaten nicht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; das berechtigte Interesse ist der sichere und zuverlässige Betrieb der Website. Die Speicherdauer legt GitHub fest, siehe <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener noreferrer">Datenschutzerklärung von GitHub</a>.</p>
+<h2>Speicher in Ihrem Browser</h2>
+<p>Die Website setzt keine Cookies und nutzt keine Analyse- oder Werbedienste. In Ihrem Browser werden nur gespeichert: die Wahl zwischen hellem und dunklem Design sowie das Passwort der Website, und zwar bis zum Schließen des Tabs oder, wenn Sie „Remember on this device“ wählen, dauerhaft. Beides wird nicht an mich übertragen und lässt sich in den Browsereinstellungen löschen. Diese Speicherung ist für die von Ihnen gewünschten Funktionen erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG).</p>
+<h2>Newsletter</h2>
+<p>Für den täglichen Newsletter verarbeite ich Ihre E-Mail-Adresse und, falls Sie ihn mir genannt haben, Ihren Namen. Wenn Sie sich über das Feld auf der Website anmelden, wird die Adresse direkt an Brevo übertragen. Sie erhalten danach eine E-Mail mit einem Bestätigungslink; erst nach der Bestätigung beginnt der Versand. Zum Nachweis der Anmeldung speichert Brevo auch deren Zeitpunkt und gegebenenfalls Ihre IP-Adresse.</p>
+<p>Rechtsgrundlage ist Ihre Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), für den Nachweis der Einwilligung Art. 6 Abs. 1 lit. f DSGVO. Die Angabe der Adresse ist freiwillig, ohne sie ist der Versand aber nicht möglich.</p>
+<p><b>Abmeldung:</b> Sie können die Einwilligung jederzeit für die Zukunft widerrufen. Dafür genügt eine Antwort auf den Newsletter oder eine E-Mail an <a href="mailto:changgeng.drewes@gmail.com">changgeng.drewes@gmail.com</a>.</p>
+<p><b>Versand und Zustellung:</b> Liste und Versand laufen über Brevo (Sendinblue SAS, 17 rue Salneuve, 75017 Paris, Frankreich). Brevo protokolliert die Zustellung und kann erfassen, ob eine E-Mail geöffnet und welcher Link angeklickt wurde. Ich werte dieses Verhalten nicht aus. Mehr dazu in der <a href="https://www.brevo.com/de/legal/privacypolicy/" rel="noopener noreferrer">Datenschutzerklärung von Brevo</a>.</p>
+<p><b>Technische Verarbeitung:</b> Der tägliche Versand kann auf Servern von GitHub (GitHub Actions) laufen. Dort werden die Empfängerliste und ein Versandprotokoll mit den E-Mail-Adressen verarbeitet und verschlüsselt gespeichert. Das Protokoll verhindert, dass jemand eine Ausgabe doppelt erhält.</p>
+<p><b>Speicherdauer:</b> Ihre Adresse bleibt gespeichert, bis Sie sich abmelden. Danach kann sie in einer Sperrliste und in den Versandprotokollen verbleiben, damit Sie keine weiteren E-Mails erhalten. Auf Wunsch lösche ich sie auch dort, soweit keine gesetzlichen Gründe entgegenstehen.</p>
+<h2>Kontakt per E-Mail</h2>
+<p>Wenn Sie mir schreiben, verarbeite ich Ihre Angaben, um Ihr Anliegen zu beantworten (Art. 6 Abs. 1 lit. f DSGVO), und lösche sie, sobald sie dafür nicht mehr gebraucht werden.</p>
+<h2>Personen in den Nachrichten</h2>
+<p>Die Zusammenfassungen entstehen automatisch aus öffentlich zugänglichen Nachrichten und können Namen von Personen enthalten, über die dort berichtet wird. Dafür werden Nachrichtentexte mit KI-Diensten verarbeitet, unter anderem mit Google Gemini; für die Suche wird Tavily genutzt. Rechtsgrundlage ist das berechtigte Interesse an der Information über globale Risiken (Art. 6 Abs. 1 lit. f DSGVO). Daten der Leserinnen und Leser werden nicht an diese Dienste gesendet.</p>
+<h2>Übermittlung in die USA</h2>
+<p>Bei GitHub und den genannten KI- und Suchdiensten können Daten in den USA verarbeitet werden. Grundlage dafür sind, je nach Anbieter, der Angemessenheitsbeschluss zum EU-US Data Privacy Framework (Art. 45 DSGVO) oder Standardvertragsklauseln (Art. 46 DSGVO).</p>
+<h2>Ihre Rechte</h2>
+<p>Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20). Eine Einwilligung können Sie jederzeit widerrufen (Art. 7 Abs. 3); die Verarbeitung bis dahin bleibt rechtmäßig. Eine E-Mail an <a href="mailto:changgeng.drewes@gmail.com">changgeng.drewes@gmail.com</a> genügt. Außerdem können Sie sich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77), zum Beispiel an Ihrem Wohnort.</p>
+<p><b>Widerspruchsrecht (Art. 21 DSGVO): Soweit die Verarbeitung auf Art. 6 Abs. 1 lit. f DSGVO beruht, können Sie ihr aus Gründen, die sich aus Ihrer besonderen Situation ergeben, jederzeit widersprechen.</b></p>
+<p>Eine automatisierte Entscheidungsfindung einschließlich Profiling findet nicht statt.</p>
+<p>Stand: 24. Dezember 2026</p></main>
+<footer><p><a href="impressum.html">Impressum</a> &middot; <a href="datenschutz.html">Datenschutz</a></p></footer>
+<script>
+(() => {
+  const root = document.documentElement, button = document.querySelector(".theme");
+  const device = matchMedia("(prefers-color-scheme: dark)");
+  const dark = () => (root.dataset.theme || (device.matches ? "dark" : "light")) === "dark";
+  // Links to own pages, collected before they are changed.
+  const links = [...document.querySelectorAll("a[href]")]
+    .filter((a) => /^[\w-]+\.html/.test(a.getAttribute("href")));
+  const save = () => { try { localStorage.setItem("theme", root.dataset.theme); } catch {} };
+  const update = () => {
+    button.textContent = dark() ? "Light mode" : "Dark mode";
+    if (location.protocol !== "file:" || !root.dataset.theme) return;
+    const query = "?theme=" + root.dataset.theme;
+    links.forEach((a) => { a.search = query; });
+    try { history.replaceState(null, "", query + location.hash); } catch {}
+  };
+  button.addEventListener("click", () => {
+    root.dataset.theme = dark() ? "light" : "dark";
+    save();
+    update();
+  });
+  device.addEventListener("change", update);
+  // Other open tabs follow at once.
+  addEventListener("storage", (e) => {
+    if (e.key === "theme" && e.newValue) { root.dataset.theme = e.newValue; update(); }
+  });
+  button.hidden = false;
+  if (root.dataset.theme) save();
+  update();
+})();
+</script></body></html>
