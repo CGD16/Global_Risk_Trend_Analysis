@@ -242,6 +242,7 @@ const TEXT = {
   bump: "Which risks rise or fall? The ten leading risks of the latest period. A rising line means more important; a gap means the risk was outside the top ten.",
   slope: "Does the news follow the WEF report? Left: rank by expected severity. Right: rank in our news over all recorded days. Grey lines: not in the news so far.",
   heatmap: "When was which risk in the news? The stronger the colour, the larger the share of the articles.",
+  graph: "Which events are connected across countries and risks, and by what? Choose a point to see its connections and to open the article.",
   categories: "How do the five categories develop? Share of all relevant articles.",
 };
 function draw() {
@@ -252,8 +253,10 @@ function draw() {
   $("table").hidden = view !== "table";
   $("chart").hidden = view === "table";
   $("legend").hidden = view === "table";
-  $("period-box").hidden = view === "table" || view === "slope";
+  $("graph-box").hidden = $("graph-after").hidden = view !== "graph";
+  $("period-box").hidden = ["table", "slope", "graph"].includes(view);
   $("horizon-box").hidden = view !== "slope";
+  if (view === "graph") knowledgeGraph();
   if (view === "bump") bump(periods(unit));
   if (view === "slope") slope(horizon);
   if (view === "heatmap") heatmap(periods(unit));
@@ -283,6 +286,7 @@ if (DATA.days.length) {
   if (wanted) { wanted.checked = true; $("trends").scrollIntoView(); }
   if (["day", "week", "month"].includes(unit)) $("period").value = unit;
   if (["two_years", "ten_years"].includes(horizon)) $("horizon").value = horizon;
+  setupGraph();
   $("controls").addEventListener("change", () => {
     draw();
     const chosen = document.querySelector("[name=view]:checked").value;

@@ -23,7 +23,7 @@ from src.publish.site import NEWS_DIR, ROOT
 BRANCH = "state"
 FILE_NAME = "news.bin"
 MIN_KEY = 32
-HISTORY_FILE = re.compile(r"\d{4}-\d{2}-\d{2}(\.json|_ranking\.json|_sent\.log)")
+HISTORY_FILE = re.compile(r"\d{4}-\d{2}-\d{2}(\.json|_ranking\.json|_graph\.json|_sent\.log)")
 
 
 def key_from_environment() -> str:

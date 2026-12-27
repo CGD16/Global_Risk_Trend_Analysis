@@ -15,6 +15,14 @@ Der Newsletter wird automatisch erstellt. Diese Regeln gelten für jede Meldung.
 | Saubere Recherche und Quellenschutz | Nur Medien aus `data/news_sources.json`. Anonyme Quellen bleiben anonym, ihre Identität wird nicht eingegrenzt. |
 | Transparenz und Fehlerkultur | Gestrichene Sätze und unbestätigte Meldungen werden mit Grund gespeichert. Der Newsletter muss auf die automatische Erstellung hinweisen und eine Kontaktmöglichkeit für Korrekturen nennen. |
 
+## Wissensgraph
+
+Der Graph auf der Startseite zeigt auch unbestätigte Meldungen, als Umriss und mit dem Hinweis
+„Unconfirmed“. Ihre Überschriften werden vorher auf Meinung, Werbung, Persönlichkeitsschutz,
+Unschuldsvermutung und Diskriminierung geprüft, aber nicht auf ihre Richtigkeit. Ursache und
+Folge werden nur verbunden, wenn ein Artikel den Zusammenhang selbst nennt. Die Textstelle wird
+zur Kontrolle gespeichert und nicht veröffentlicht.
+
 ## Grenzen
 
 Die inhaltliche Prüfung übernimmt ein Sprachmodell und kann Fehler übersehen.

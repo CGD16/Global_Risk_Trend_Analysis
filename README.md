@@ -65,12 +65,23 @@ article confirms it and the older one can still be read.
 
 **Risk table and charts.** The start page ranks all 33 risks and shows how many places each one
 gained or lost. The reader chooses the comparison (day, week, month, year) and the view: table,
-rank over time, comparison with the ranks of the WEF report, heatmap or the five categories.
+the five categories, heatmap, knowledge graph, comparison with the ranks of the WEF report or rank
+over time.
 Periods without enough data cannot be chosen yet. Points are the average of dominance (share of
 articles) and importance (highest confirmed score). They measure attention in the news, not
 the actual risk. The history is read from `dist/news/`, which is not in Git. Back that folder
 up, or save it encrypted with `src.publish.state` as described
 [below](#daily-run-without-your-computer).
+
+**Knowledge graph.** Every point is an article; a click shows its connections and the link to the
+original. Two stories are connected if they share a specific topic such as "El Niño" or "Nvidia",
+or if an article itself says that one led to the other. The model only proposes connections. Code
+checks that a topic occurs in the story and that the quoted passage is literally in the article,
+and a second model pass judges the passage. The page shows an own sentence, never the quote.
+Unconfirmed stories are included, drawn as outlines, after a check of their headline. The graph is
+created after the newsletter, so a failure never delays it. For earlier days run
+`uv run --env-file .env python -m src.agents.graph_agent 2026-12-23`; delete the file
+`dist/news/<day>_graph.json` first to create it again.
 
 **Search.** `search.html` lists the stories of all issues and filters them by risk, category and
 words in the headline, risk or source. The risk named below each headline leads there.
@@ -394,7 +405,7 @@ web and are independent of the daily briefing and its source list. Invalid reque
 src/
 ├── daily.py             # Daily run: collect, score, publish, send
 ├── server.py            # Settings and members for the run on GitHub
-├── agents/              # taxonomy_agent, news_agent, eval_agent, research_agent
+├── agents/              # taxonomy_agent, news_agent, eval_agent, graph_agent, research_agent
 ├── publish/             # Page and email layout, website, email delivery
 ├── tools/               # RSS, Tavily, article pages, WEF report
 ├── schemas/             # Validated data structures

@@ -15,6 +15,7 @@ from pathlib import Path
 from openai import OpenAIError
 
 from src.agents.eval_agent import rank
+from src.agents.graph_agent import create_graph
 from src.agents.news_agent import load_previous, scout_news
 from src.publish.deploy import DeployError, deploy, password_from_environment
 from src.publish.mailer import MailConfig, load_recipients, send_newsletter
@@ -62,6 +63,18 @@ def upload_site() -> None:
         logger.error("Website not published: %s", exc)
 
 
+def update_graph(day: date) -> None:
+    """Connect the stories and publish the website again; a failure only affects the graph."""
+    try:
+        if not create_graph(NEWS_DIR, day):
+            return
+        build_site()
+    except (ValueError, OpenAIError, OSError) as exc:
+        logger.error("Knowledge graph not updated: %s", type(exc).__name__)
+        return
+    upload_site()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Create and send the daily briefing.")
     parser.add_argument(
@@ -70,12 +83,21 @@ def main() -> None:
     parser.add_argument(
         "--send-at", metavar="HH:MM", help="wait until this time before sending"
     )
+    parser.add_argument(
+        "--graph",
+        choices=["after", "skip", "only"],
+        default="after",
+        help="create the knowledge graph after everything else, not at all, or only that",
+    )
     args = parser.parse_args()
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S"
     )
     logging.getLogger("httpx").setLevel(logging.WARNING)
     today = datetime.now().date()
+    if args.graph == "only":
+        update_graph(today)
+        return
     try:
         # Find missing mail settings before the long run, not after it.
         mail = (MailConfig.from_environment(), load_recipients()) if args.send else None
@@ -84,6 +106,8 @@ def main() -> None:
         logger.info("Website updated: %s", SITE_DIR / "index.html")
         upload_site()
         if not mail:
+            if args.graph == "after":
+                update_graph(today)
             return
         if not selected(ranking):
             raise SystemExit("No confirmed story today, nothing was sent.")
@@ -119,6 +143,8 @@ def main() -> None:
         detail = exc if isinstance(exc, ValueError | SearchToolError) else ""
         raise SystemExit(f"Daily run failed: {type(exc).__name__} {detail}") from None
     logger.info("Newsletter: %d sent, %d failed", sent, failed)
+    if args.graph == "after":
+        update_graph(today)
     if failed or incomplete:
         raise SystemExit(1)
 

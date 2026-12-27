@@ -12,6 +12,13 @@ from html import escape
 from pathlib import Path
 
 from src.agents.taxonomy_agent import load_taxonomy
+from src.publish.graph import (
+    GRAPH_CONTROLS,
+    GRAPH_DETAIL,
+    GRAPH_STYLE,
+    graph_data,
+)
+from src.publish.graph import SCRIPT_PATH as GRAPH_SCRIPT
 from src.publish.render import (
     ACCENT,
     CATEGORY_COLORS,
@@ -21,6 +28,7 @@ from src.publish.render import (
     wef_ranks,
 )
 from src.publish.theme import FONT_STACK
+from src.schemas.graph import DayGraph
 from src.schemas.news import NewsReport
 from src.schemas.ranking import Ranking
 
@@ -32,10 +40,11 @@ SCRIPT_PATH = Path(__file__).with_name("trends.js")
 
 VIEWS = {
     "table": "Table",
-    "bump": "Rank over time",
-    "slope": "News vs. WEF report",
-    "heatmap": "Heatmap",
     "categories": "Categories",
+    "heatmap": "Heatmap",
+    "graph": "Knowledge graph",
+    "slope": "News vs. WEF report",
+    "bump": "Rank over time",
 }
 
 TABLE_STYLE = """
@@ -65,6 +74,7 @@ select{{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid #c3ccd8
 #chart svg{{display:block;font-family:{FONT_STACK}}} #chart .series{{transition:opacity .15s}} #chart .cell:hover{{stroke:{INK};stroke-width:1.5}}
 #tip{{position:fixed;z-index:5;pointer-events:none;background:#0b1f3a;border:1px solid #c3ccd8;color:#fff;font-size:13px;line-height:1.45;padding:8px 12px;border-radius:8px;max-width:300px}}
 .note{{font-size:14px;color:#566172;max-width:75ch;margin:0 0 40px}}
+{GRAPH_STYLE}
 .card .risks{{font-size:15px}} @media(max-width:600px){{.card{{padding:16px 14px}}}}
 """
 
@@ -228,7 +238,9 @@ def chart_data(history: History) -> str:
     return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
 
 
-def render_trends(history: History) -> str:
+def render_trends(
+    history: History, graphs: dict[date, DayGraph] | None = None
+) -> str:
     """The section with all risks and the charts."""
     if not history:
         return ""
@@ -253,10 +265,11 @@ def render_trends(history: History) -> str:
 <form id="controls" hidden><fieldset><legend>Choose a view</legend>{views}</fieldset>
 <label id="period-box">Per <select id="period"><option value="day">day</option><option value="week">week</option><option value="month">month</option></select></label>
 <label id="horizon-box">Report outlook <select id="horizon"><option value="two_years">2 years</option><option value="ten_years">10 years</option></select></label></form>
-<div class="card"><p id="text" class="date"></p><div id="legend"></div>
-<div id="chart" class="scroll" hidden></div><div id="table">{content}</div></div>
+<div class="card"><p id="text" class="date"></p>{GRAPH_CONTROLS}<div id="legend"></div>
+<div id="chart" class="scroll" hidden></div>{GRAPH_DETAIL}<div id="table">{content}</div></div>
 <p class="note">Points are the average of two values from 0 to 100: the number of articles compared with the most reported risk of the day, and the highest risk score of a confirmed story. Risks with equal results share a rank. The table measures attention in the news sources used here, not the actual likelihood or severity of a risk. The report ranks come from an expert survey, so a difference does not mean that the report was wrong.</p>
 </section><div id="tip" role="status" hidden></div>
 <script type="application/json" id="data">{chart_data(history)}</script>
-<script>{SCRIPT_PATH.read_text(encoding="utf-8")}</script>
+<script type="application/json" id="graph-data">{graph_data(graphs or {})}</script>
+<script>{GRAPH_SCRIPT.read_text(encoding="utf-8")}{SCRIPT_PATH.read_text(encoding="utf-8")}</script>
 """

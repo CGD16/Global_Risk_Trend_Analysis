@@ -7,6 +7,7 @@ from datetime import date
 from html import escape
 from pathlib import Path
 
+from src.agents.graph_agent import load_graphs
 from src.publish.imprint import (
     FILE_NAME,
     imprint_content,
@@ -38,6 +39,7 @@ from src.publish.standings import (
     render_trends,
 )
 from src.publish.theme import FONT_STACK, site_header, themed
+from src.schemas.graph import DayGraph
 from src.schemas.ranking import Ranking
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -106,7 +108,11 @@ def _tile(day: date, ranking: Ranking, latest: bool) -> str:
 </a></li>"""
 
 
-def render_index(days: list[tuple[date, Ranking]], history: History = ()) -> str:
+def render_index(
+    days: list[tuple[date, Ranking]],
+    history: History = (),
+    graphs: dict[date, DayGraph] | None = None,
+) -> str:
     """The start page: risk table, latest briefing, charts, earlier briefings."""
     tiles = [_tile(day, r, latest=i == 0) for i, (day, r) in enumerate(days)]
     content = (
@@ -117,7 +123,7 @@ def render_index(days: list[tuple[date, Ranking]], history: History = ()) -> str
     links = [("#latest", "Latest briefing")] if days else []
     if history:
         links.append(("#trends", "Risks and charts"))
-    content += render_trends(history)
+    content += render_trends(history, graphs)
     if tiles[1:]:
         links.append(("#earlier", "Earlier briefings"))
         earlier = "\n".join(tiles[1:])
@@ -132,7 +138,7 @@ def render_index(days: list[tuple[date, Ranking]], history: History = ()) -> str
 <style>{STYLE}</style></head><body>
 {site_header(BRAND, links)}
 <section class="band"><div class="wrap hero"><div><h1>What changed the world's risks today</h1>
-<p class="intro">One briefing per day, sorted into the five risk categories of the WEF Global Risks Report. Every story is confirmed by at least two independent sources.</p></div>{render_top(history)}</div></section>
+<p class="intro">One briefing per day, sorted into the five risk categories of the WEF Global Risks Report. Every story in the briefings is confirmed by at least two independent sources.</p></div>{render_top(history)}</div></section>
 <main>{content}</main>
 <footer><p>Produced automatically with AI from public news sources. This is an independent project and not affiliated with the World Economic Forum.</p><p>{legal_links()}</p></footer>
 </body></html>
@@ -162,7 +168,7 @@ def build_site(news_dir: Path = NEWS_DIR, site_dir: Path = SITE_DIR) -> int:
             render_page(ranking, day), encoding="utf-8"
         )
     (site_dir / "index.html").write_text(
-        render_index(days, load_standings(news_dir)), encoding="utf-8"
+        render_index(days, load_standings(news_dir), load_graphs(news_dir)), encoding="utf-8"
     )
     (site_dir / SEARCH).write_text(render_search(days), encoding="utf-8")
     if details := imprint_from_environment():

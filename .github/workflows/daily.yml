@@ -73,7 +73,7 @@ jobs:
           IMPRINT_STREET: ${{ secrets.IMPRINT_STREET }}
           IMPRINT_CITY: ${{ secrets.IMPRINT_CITY }}
           IMPRINT_EMAIL: ${{ secrets.IMPRINT_EMAIL }}
-        run: uv run --no-dev python -m src.daily
+        run: uv run --no-dev python -m src.daily --graph skip
 
       - name: Build website # not started by pushes from a workflow
         if: env.TASK == 'daily'
@@ -110,7 +110,7 @@ jobs:
             uv run --no-dev python -m src.publish.welcome
           else
             # Uses the briefing created above.
-            uv run --no-dev python -m src.daily --send --send-at 05:00
+            uv run --no-dev python -m src.daily --send --send-at 05:00 --graph skip
           fi
 
       - name: Save delivery log # also after a failure, so that nobody gets an issue twice
@@ -119,3 +119,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           STATE_KEY: ${{ secrets.STATE_KEY }}
         run: uv run --no-dev python -m src.publish.state save
+
+      - name: Update knowledge graph # last, so that the newsletter never waits for it
+        if: env.TASK == 'daily'
+        continue-on-error: true
+        timeout-minutes: 45
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+          SIGNUP_URL: ${{ secrets.SIGNUP_URL }}
+          IMPRINT_NAME: ${{ secrets.IMPRINT_NAME }}
+          IMPRINT_STREET: ${{ secrets.IMPRINT_STREET }}
+          IMPRINT_CITY: ${{ secrets.IMPRINT_CITY }}
+          IMPRINT_EMAIL: ${{ secrets.IMPRINT_EMAIL }}
+          STATE_KEY: ${{ secrets.STATE_KEY }}
+        run: |
+          uv run --no-dev python -m src.daily --graph only
+          uv run --no-dev python -m src.publish.state save
+          gh api --silent -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
